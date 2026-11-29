@@ -30,7 +30,7 @@ Online: https://inandoutliner.github.io/zuzweit/
 - Liste unter der Karte von Nord nach Süd, mit Abhaken („dort gewesen“) und „Hinfahren“ (öffnet Apple Karten).
 - Kartenhintergrund: OpenStreetMap-Standardkarte (ohne Schlüssel; im Dunkelmodus per Filter abgedunkelt). Einmal angesehene Kacheln speichert die App für offline. CARTO (bis 1003) verlangt inzwischen einen API-Schlüssel.
 
-## Tipps und Routen (ab 1009)
+## Tipps und Routen (ab 1009, Bedienleiste ab 1010 unter der Ortsliste)
 
 - Knopf „Tipps von Helle & Mark übernehmen“ unter der Karte speichert 32 Spots aus den Empfehlungen als Orte. Kommentar beginnt mit „Tipp von Helle:“ bzw. „Tipp von Mark:“. Feste IDs, daher keine Doppelten, wenn beide iPhones übernehmen. Gelöschte Tipps kommen nicht wieder.
 - „Tipps verbergen“: Knöpfe je Person (aus „Tipp von …“ im Kommentar gelesen) blenden deren Orte auf Karte und Liste aus. Merkt sich jedes iPhone selbst.
