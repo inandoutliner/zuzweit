@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1008</title>
+<title>Zu zweit 1009</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -237,6 +237,13 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
 .pickbar span { flex: 1; min-width: 0; font: 600 14px/1.2 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pickbar .btn { min-height: 40px; padding: 0 12px; }
 .pickbar .x { width: 40px; height: 40px; border: 0; background: none; display: grid; place-items: center; }
+.mapbar { margin: 10px 16px 0; display: grid; gap: 6px; }
+.mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mrow > span { font: 800 11px/1 var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-right: 2px; }
+.chip { min-height: 36px; padding: 0 12px; border: 1.5px solid var(--rule); background: var(--paper); color: var(--fg); font: 700 12px/1 var(--sans); text-transform: uppercase; letter-spacing: .03em; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.btn.tipimp { margin: 10px 16px 0; width: calc(100% - 32px); }
+.rstop { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; color: #fff; display: grid; place-items: center; font: 800 11px/1 var(--sans); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .places { padding: 6px 16px 24px; }
 .places .gh { margin-top: 6px; }
 .go { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; padding: 0; margin-right: -6px; color: var(--fg); }
@@ -328,7 +335,9 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
       <div id="pickBar" class="pickbar" hidden><span id="pickText"></span><button class="btn primary" type="button" id="pickSave">Speichern</button><button class="x" type="button" id="pickX" aria-label="Abbrechen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <button id="locate" class="mapbtn" type="button" aria-label="Mein Standort"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     </div>
+    <div id="mapBar" class="mapbar"></div>
     <p class="maphint">Auf die Karte tippen oder suchen, um einen Ort zu merken.</p>
+    <button id="tipImport" class="btn pink wide tipimp" type="button" hidden>Tipps übernehmen</button>
     <div class="places">
       <div class="gh"><h2>Orte</h2><span id="orteN"></span></div>
       <ul id="orte" class="items"></ul>
@@ -433,7 +442,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1008</p>
+    <p class="hint">Zu zweit 1009</p>
   </form>
 </dialog>
 
@@ -1029,7 +1038,7 @@ async function initMap() {
   map.attributionControl.setPrefix(false);
   map.fitBounds(NZ);
   map.on('click', (e) => setTemp(e.latlng.lat, e.latlng.lng, ''));
-  updateMarkers();
+  updateMarkers(); drawRoutes();
 }
 function pinIcon(cls, label) { return L.divIcon({ className: '', html: `<div class="pin ${cls}"><span>${esc(label)}</span></div>`, iconSize: [32, 32], iconAnchor: [16, 40], popupAnchor: [0, -38] }); }
 function popupHtml(o) {
@@ -1040,7 +1049,7 @@ function popupHtml(o) {
 }
 function updateMarkers() {
   if (!map) return;
-  const live = liveOrte(); const ids = new Set(live.map((o) => o.id));
+  const live = liveOrte().filter(ortVisible); const ids = new Set(live.map((o) => o.id));
   for (const [id, m] of markers) if (!ids.has(id)) { m.remove(); markers.delete(id); }
   for (const o of live) {
     const cls = o.besucht_am ? 'done' : (o.von === me ? 'me' : 'other');
@@ -1050,6 +1059,104 @@ function updateMarkers() {
     if (!m) { m = L.marker([o.lat, o.lng], { icon: pinIcon(cls, label), title: o.name, keyboard: true }).addTo(map); m.bindPopup(''); markers.set(o.id, m); }
     if (m._zzKey !== key) { m.setLatLng([o.lat, o.lng]); m.setIcon(pinIcon(cls, label)); m.setPopupContent(popupHtml(o)); m._zzKey = key; }
   }
+}
+/* ===== Tipps von Freunden und empfohlene Routen ===== */
+// Tipps haben feste IDs: Übernehmen auf beiden iPhones erzeugt keine Doppelten
+const TIPS = [
+  {"id": "eee7d38c-4811-5775-9dad-c00035b515ec", "name": "Tāne Mahuta", "notiz": "Tipp von Helle: Riesenbaum, über 2000 Jahre alt. Nur ein kurzer Walk.", "lat": -35.601, "lng": 173.527},
+  {"id": "f613a317-77bc-5d32-99bd-d9fd56b17041", "name": "Mt Eden", "notiz": "Tipp von Mark: Mit dem Auto hoch, Blick über Auckland.", "lat": -36.8766, "lng": 174.7646},
+  {"id": "e0be6d64-55a1-5fa1-9182-2fba92bffcce", "name": "Cornwall Park", "notiz": "Tipp von Mark: Aucklands Tiergarten, Bäume und Schafe. Früher Grills mit Münzbetrieb.", "lat": -36.893, "lng": 174.786},
+  {"id": "8ffa785b-0a76-582c-92ee-93286e89f7f1", "name": "Auckland Museum", "notiz": "Tipp von Mark: Kultur und Geschichte Neuseelands. Parnell Farmers Market nebenan, nur samstags (Popcorn probieren).", "lat": -36.8604, "lng": 174.7778},
+  {"id": "b73f0c6b-a9c6-5ddf-9434-deb72a491313", "name": "Waiheke Island", "notiz": "Tipp von Mark: Ferieninsel mit ruhigen Stränden. Autofähre ab Half Moon Bay.", "lat": -36.785, "lng": 175.009},
+  {"id": "89633ed6-22d0-507b-9d7a-6f9222d6e496", "name": "Piha", "notiz": "Tipp von Mark: Wilde Westküste, schwarzer Sand, große Wellen. Laden, Café, Rettungsschwimmer.", "lat": -36.954, "lng": 174.47},
+  {"id": "2dcfb396-f35c-5b38-9c00-bbe73818d2d8", "name": "Bethells Beach", "notiz": "Tipp von Mark: Wilder Strand an der Westküste, Wanderwege in den Waitakere Ranges.", "lat": -36.893, "lng": 174.444},
+  {"id": "520556a5-0d26-5a72-a80d-e39e15040cbe", "name": "Karekare", "notiz": "Tipp von Mark: Wilder Strand an der Westküste.", "lat": -36.987, "lng": 174.479},
+  {"id": "a6657cb2-8ce9-5b98-bacf-4a765b5f8189", "name": "Muriwai Basstölpel-Kolonie", "notiz": "Tipp von Mark: Seevogel-Kolonie auf den Klippen links vom Strand.", "lat": -36.833, "lng": 174.425},
+  {"id": "e29334e6-fa20-58a2-a627-ff1c64988b9a", "name": "Tawharanui", "notiz": "Tipp von Mark: Nationalpark und Strand. Bei großen Wellen rechts die versteckte ruhige Bucht.", "lat": -36.369, "lng": 174.835},
+  {"id": "e51e4156-ebb5-5193-ab4d-bda87593a38f", "name": "Goat Island", "notiz": "Tipp von Mark: Schnorcheln, sicher für Kinder, Meeresschutzgebiet. Zwei Steine aneinanderklopfen lockt Fische an. Neoprenanzug leihen.", "lat": -36.269, "lng": 174.796},
+  {"id": "ee3f0eae-0f29-5d21-ad36-d35fefbe93af", "name": "Matakana Farmers Market", "notiz": "Tipp von Mark: Beliebter Markt. Laut Markt-Website samstags 8–13 Uhr.", "lat": -36.353, "lng": 174.717},
+  {"id": "738c09dd-291e-5c06-baac-1f78c134882a", "name": "Leigh / Omaha Fish & Chips", "notiz": "Tipp von Mark: Auf dem Heimweg Fish & Chips in Omaha oder Leigh.", "lat": -36.29, "lng": 174.805},
+  {"id": "32b8a7f6-c134-5ea2-80be-8a51dece30fa", "name": "The 309 Road / Waterworks", "notiz": "Tipp von Mark: Schotterstraße über die Berge, Wasserfälle und der schräge Waterworks-Park. Mietvertrag prüfen.", "lat": -36.788, "lng": 175.554},
+  {"id": "549e061c-849f-5d3e-b6d3-917f08b1f53b", "name": "Hahei", "notiz": "Tipp von Mark: Basis für Cathedral Cove. Morgens die Kajaktour (ab 5 J.).", "lat": -36.838, "lng": 175.8},
+  {"id": "cd114344-04c0-5650-a07e-fd1938b62305", "name": "Cathedral Cove", "notiz": "Tipp von Mark: Berühmter Felsbogen. Wanderweg oder besser Kajaktour.", "lat": -36.828, "lng": 175.79},
+  {"id": "f0becff0-7046-5c64-abea-6c5715382e72", "name": "Hot Water Beach", "notiz": "Tipp von Mark: Loch graben, heißes Wasser. Nur bei Ebbe, Spaten vor Ort leihen.", "lat": -36.888, "lng": 175.823},
+  {"id": "d8ca0146-4de9-5304-a9a9-3341aaa9d818", "name": "Whangamatā", "notiz": "Tipp von Mark: Ort mit langem Strand, Läden, großer Supermarkt. Gute Basis.", "lat": -37.209, "lng": 175.872},
+  {"id": "099f042c-070a-5958-b44f-f0c8a590af47", "name": "Opoutere", "notiz": "Tipp von Mark: Großer leerer Strand. Campingplatz evtl. geschlossen, vorher prüfen.", "lat": -37.11, "lng": 175.878},
+  {"id": "7179b3cc-d75b-530f-9500-1c52c2bbd103", "name": "Tauranga", "notiz": "Tipp von Mark: Eher Stadt, langer Strand, viel los.", "lat": -37.687, "lng": 176.165},
+  {"id": "6f47a389-8e72-5742-8597-f771c5f37c98", "name": "Waitomo Glühwürmchenhöhlen", "notiz": "Tipp von Helle: Tropfsteinhöhle, dann Boot unter Glühwürmchen. Teuer, lohnt sich total.", "lat": -38.261, "lng": 175.104},
+  {"id": "6eb88b5f-b444-583c-97fc-a47ed1f8b19b", "name": "Rotorua Vulkanfeld", "notiz": "Tipp von Helle: Viel anzusehen. Immer auf dem Weg bleiben, heiße Löcher im Boden.", "lat": -38.163, "lng": 176.254},
+  {"id": "e3ae9744-209c-50f4-9160-4f726b75ee30", "name": "Rotorua Nachtmarkt", "notiz": "Tipp von Helle: Guter Nachtmarkt, donnerstags abends.", "lat": -38.138, "lng": 176.251},
+  {"id": "2e73aa17-8a08-5369-a22a-66af48abfee9", "name": "Rotorua Luge", "notiz": "Tipp von Mark: Sommerrodelbahn.", "lat": -38.115, "lng": 176.228},
+  {"id": "230ebfc9-b336-55f1-b582-56b43658129d", "name": "Wai-O-Tapu", "notiz": "Tipp von Helle: Vulkanisches Feld, bunte Seen, blubbert überall. Toll mit Kindern. Lady-Knox-Geysir 10:15.", "lat": -38.357, "lng": 176.37},
+  {"id": "59198513-3bb2-59fe-830b-8be05a0a51f5", "name": "Waikite Valley Campingplatz", "notiz": "Tipp von Helle: Dort schlafen und in den heißen Quellen baden! Vorbestellen.", "lat": -38.327, "lng": 176.303},
+  {"id": "26a3bea8-765b-510e-8eae-4ffa735a8dd4", "name": "Huka Falls / Hukafalls Jet", "notiz": "Tipp von Mark: Wilder Wasserfall, Jetboot (ab 1 m Größe).", "lat": -38.649, "lng": 176.09},
+  {"id": "738ba627-20ce-5161-b065-7c63ee2c0d12", "name": "Huka Prawn Park", "notiz": "Tipp von Mark: Garnelen selbst angeln, vielleicht lustig für die Kinder.", "lat": -38.6298, "lng": 176.1007},
+  {"id": "65c1e04c-99bd-54ca-aa50-62477cc1bce5", "name": "Forgotten World Highway (SH43)", "notiz": "Tipp von Helle: Taumarunui–Stratford, hohe Brücken, Tunnel, viele Kurven.", "lat": -39.145, "lng": 174.737},
+  {"id": "5285abd8-903a-556a-8623-16840a0ddb1f", "name": "Bushlands Campingplatz", "notiz": "Tipp von Helle: Einer der besten Plätze in NZ. Fluss zum Baden, wilde Pferde. 6 km Schotter.", "lat": -39.0157, "lng": 174.858},
+  {"id": "7daceace-5bf3-5582-9679-75c9126e6511", "name": "Tawhiti Museum", "notiz": "Tipp von Helle: NZ-Geschichte in Miniatur. Fr–Mo 10–16 Uhr.", "lat": -39.566, "lng": 174.307},
+  {"id": "36b8fec2-b421-5867-bf43-a57f734bb965", "name": "National Aquarium Napier", "notiz": "Tipp von Helle: Super Aquarium.", "lat": -39.4996, "lng": 176.9189}
+];
+const ROUTEN = [
+  { key: 'A', name: 'Variante A', color: '#0a8a5a', dash: null, stops: [
+    ['Auckland', '14.–15.12.', -36.8485, 174.7633], ['Leigh', '16.12.', -36.2900, 174.8050], ['Hahei', '17.–18.12.', -36.8380, 175.8000],
+    ['Opoutere', '19.12.', -37.1100, 175.8780], ['Waitomo', '20.12.', -38.2610, 175.1040], ['Rotorua', '21.12.', -38.1370, 176.2510],
+    ['Waikite', '22.12.', -38.3270, 176.3030], ['Taupō', '23.12.', -38.6857, 176.0702], ['Napier', '24.12.', -39.4928, 176.9120] ] },
+  { key: 'B', name: 'Variante B', color: '#ff5f04', dash: '8 6', stops: [
+    ['Auckland', '14.–15.12.', -36.8485, 174.7633], ['Leigh', '16.12.', -36.2900, 174.8050], ['Waitomo', '17.12.', -38.2610, 175.1040],
+    ['Bushlands', '18.12.', -39.0157, 174.8580], ['Hāwera', '19.12.', -39.5910, 174.2830], ['Whakapapa', '20.12.', -39.2008, 175.5419],
+    ['Waikite', '21.12.', -38.3270, 176.3030], ['Rotorua', '22.12.', -38.1370, 176.2510], ['Taupō', '23.12.', -38.6857, 176.0702], ['Napier', '24.12.', -39.4928, 176.9120] ] },
+  { key: 'C', name: 'Napier → Fähre', color: '#d63a22', dash: null, stops: [
+    ['Napier', 'bis 27.12.', -39.4928, 176.9120], ['Pūkaha', '27.12.', -40.7210, 175.6400], ['Castlepoint', '28.12.', -40.9050, 176.2140],
+    ['Carterton', '29.12.–3.1.', -41.0240, 175.5280], ['Fähre Wellington', '4.1., 15 Uhr', -41.2790, 174.7790] ] },
+];
+let routeLayers = {};
+ui.hideTips = LS.get('hideTips', []);
+ui.routes = LS.get('routes', []);
+const tipBy = (o) => { const m = /tipp von ([a-zäöüß]+)/i.exec(o.notiz || ''); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null; };
+const ortVisible = (o) => !ui.hideTips.includes(tipBy(o));
+const tipsMissing = () => { const have = new Set((S.orte || []).map((o) => o.id)); return TIPS.filter((t) => !have.has(t.id)); };
+function importTips() {
+  const miss = tipsMissing(); if (!miss.length) return;
+  for (const t of miss) {
+    const o = { ...t, link: null, von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
+    S.orte.push(o); OUT.orte[o.id] = { ...o };
+  }
+  saveLocal(); render(); syncSoon();
+  toast(miss.length + ' Tipps übernommen');
+}
+function renderMapBar() {
+  const people = [...new Set(liveOrte().map(tipBy).filter(Boolean))].sort();
+  const chip = (attr, val, on, label) => `<button type="button" class="chip" ${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
+  $('#mapBar').innerHTML =
+    `<div class="mrow"><span>Routen</span>${ROUTEN.map((r) => chip('data-route', r.key, ui.routes.includes(r.key), r.name)).join('')}</div>` +
+    (people.length ? `<div class="mrow"><span>Tipps verbergen</span>${people.map((p) => chip('data-hide', p, ui.hideTips.includes(p), p)).join('')}</div>` : '');
+  const miss = tipsMissing();
+  $('#tipImport').hidden = !miss.length;
+  $('#tipImport').textContent = 'Tipps von Helle & Mark übernehmen (' + miss.length + ')';
+}
+$('#mapBar').addEventListener('click', (e) => {
+  const r = e.target.closest('[data-route]'); const h = e.target.closest('[data-hide]');
+  const flip = (arr, v) => arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
+  if (r) { ui.routes = flip(ui.routes, r.dataset.route); LS.set('routes', ui.routes); drawRoutes(); renderMapBar(); }
+  if (h) { ui.hideTips = flip(ui.hideTips, h.dataset.hide); LS.set('hideTips', ui.hideTips); renderOrte(); renderMapBar(); }
+});
+$('#tipImport').addEventListener('click', importTips);
+function drawRoutes() {
+  if (!map) return;
+  const shown = [];
+  for (const r of ROUTEN) {
+    const on = ui.routes.includes(r.key);
+    if (on && !routeLayers[r.key]) {
+      const ll = r.stops.map((s) => [s[2], s[3]]);
+      const g = L.layerGroup([L.polyline(ll, { color: r.color, weight: 4, opacity: .85, dashArray: r.dash, interactive: false })]);
+      r.stops.forEach((s, i) => g.addLayer(L.marker([s[2], s[3]], { icon: L.divIcon({ className: '', html: `<div class="rstop" style="background:${r.color}">${i + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }), title: s[0] })
+        .bindTooltip(`${r.name} · ${i + 1}. ${s[0]} · ${s[1]}`, { direction: 'top', offset: [0, -10] })));
+      routeLayers[r.key] = g.addTo(map);
+    }
+    if (!on && routeLayers[r.key]) { routeLayers[r.key].remove(); delete routeLayers[r.key]; }
+    if (on) shown.push(...r.stops.map((s) => [s[2], s[3]]));
+  }
+  return shown;
 }
 $('#map').addEventListener('click', (e) => { const b = e.target.closest('[data-ort-edit]'); if (b) { e.stopPropagation(); map.closePopup(); openOrt(ortById(b.dataset.ortEdit)); } }, true); // capture: Leaflet stoppt Klicks im Popup
 
@@ -1157,8 +1264,9 @@ async function importShared(raw) {
 
 /* Liste der Orte, von Nord nach Süd */
 function renderOrte() {
-  const live = liveOrte().sort((a, b) => b.lat - a.lat);
-  $('#orteN').textContent = live.length || '';
+  const all = liveOrte(); const live = all.filter(ortVisible).sort((a, b) => b.lat - a.lat);
+  const hid = all.length - live.length;
+  $('#orteN').textContent = (live.length || '') + (hid ? ' (' + hid + ' ausgeblendet)' : '');
   $('#orte').innerHTML = live.length ? live.map((o) => {
     const meta = [];
     if (isNewOrt(o)) meta.push(`<span class="new">neu von ${esc(nameOf(o.von))}</span>`);
@@ -1170,7 +1278,7 @@ function renderOrte() {
       <button type="button" class="go" data-fly aria-label="${esc(o.name)} auf der Karte zeigen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
     </li>`;
   }).join('') : '<li class="empty"><p>Noch keine Orte.</p><small>Strände, Campingplätze, Fish ’n’ Chips: auf die Karte tippen oder oben suchen.</small></li>';
-  updateMarkers();
+  updateMarkers(); renderMapBar();
 }
 $('#orte').addEventListener('click', (e) => {
   const li = e.target.closest('[data-ort]'); if (!li) return;
