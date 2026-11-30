@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1015</title>
+<title>Zu zweit 1016</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -361,6 +361,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <div id="mapBar" class="mapbar"></div>
     <button id="tipImport" class="btn pink wide tipimp" type="button" hidden>Tipps übernehmen</button>
     <button id="shopImport" class="btn pink wide tipimp" type="button" hidden>Op Shops übernehmen</button>
+    <button id="foodImport" class="btn pink wide tipimp" type="button" hidden>Foodie-Spots übernehmen</button>
     <div class="mapend"></div>
   </section>
 
@@ -462,7 +463,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1015</p>
+    <p class="hint">Zu zweit 1016</p>
   </form>
 </dialog>
 
@@ -1222,12 +1223,30 @@ const OPSHOPS = [
   {"id": "adac22e1-0dbd-526e-9cca-1353268ab8ec", "name": "Vinnies Carterton", "notiz": "Op Shop: Direkt bei den Freunden, meiste Kleidung 2 NZ$.", "lat": -41.0255, "lng": 175.5275, "link": "https://www.google.com/maps/search/?api=1&query=St+Vincent+de+Paul+Carterton+New+Zealand"},
   {"id": "3369fb8c-9000-5047-83cd-c9392da29d8d", "name": "Mrs. Hope's Second Chance Emporium (Featherston)", "notiz": "Op Shop: 4,7 Sterne, freundliche, warmherzige Mitarbeiter, Schnäppchen. Am 4.1. auf dem Weg zur Fähre.", "lat": -41.1165, "lng": 175.3255, "link": "https://www.google.com/maps/search/?api=1&query=Mrs+Hope%27s+Second+Chance+Emporium+Featherston+New+Zealand"}
 ];
+// 15 Foodie-Spots entlang Variante A und Napier → Carterton (ab 1016). Quellen: Cuisine Good Food Guide 2025/26, NZ Herald, The Spinoff.
+const FOODIE = [
+  {"id": "10170600-a829-56cb-9d54-e0a9e78a0a18", "name": "Pici (Auckland)", "notiz": "Foodie-Spot: Kleine Pasta-Bar an der K Road, frische Pasta. Im Cuisine Good Food Guide 2025. 14.–15.12.", "lat": -36.859, "lng": 174.756, "link": "https://www.google.com/maps/search/?api=1&query=Pici+Karangahape+Road+Auckland+New+Zealand"},
+  {"id": "010e5d8f-5a7b-5dde-b9c4-aa3f3bef1182", "name": "Uncle Man's (Auckland)", "notiz": "Foodie-Spot: Malaysisch, an der K Road. Im Cuisine Good Food Guide 2025. 14.–15.12.", "lat": -36.8584, "lng": 174.7593, "link": "https://www.google.com/maps/search/?api=1&query=Uncle+Man%27s+Karangahape+Road+Auckland+New+Zealand"},
+  {"id": "474da6e2-556b-5498-ada6-500ac34c34e6", "name": "Smoko Room (Matakana)", "notiz": "Foodie-Spot: Lokal in Matakana. Im Cuisine Good Food Guide 2025. Am 16.12. auf dem Weg nach Leigh.", "lat": -36.3525, "lng": 174.719, "link": "https://www.google.com/maps/search/?api=1&query=Smoko+Room+Matakana+New+Zealand"},
+  {"id": "593c7cc2-4e66-5a0c-a0e8-d0a07b8e6272", "name": "Eretas Tapas & Taco Bar (Thames)", "notiz": "Foodie-Spot: Tapas und Tacos, erst 2024 eröffnet. Vom NZ Herald für Roadtrips über die Coromandel empfohlen. Am 17.12. auf dem Weg nach Hahei.", "lat": -37.139, "lng": 175.541, "link": "https://www.google.com/maps/search/?api=1&query=Eretas+Thames+New+Zealand"},
+  {"id": "7a5b76c1-25a4-59e4-a89a-f02aeadfd1ea", "name": "Camina (Whangamatā)", "notiz": "Foodie-Spot: Spanisch vom Feuer, im alten rosa Kino. Ende 2023 eröffnet, vom NZ Herald empfohlen. 19.12.", "lat": -37.2095, "lng": 175.8705, "link": "https://www.google.com/maps/search/?api=1&query=Camina+Whangamata+New+Zealand"},
+  {"id": "7ea687ad-bcb1-5243-9e8a-af12a0857cfb", "name": "Port Road Project (Whangamatā)", "notiz": "Foodie-Spot: Café, gelobt für die türkischen Eier (NZ Herald). 19.12., Frühstück vor der Weiterfahrt.", "lat": -37.2078, "lng": 175.8725, "link": "https://www.google.com/maps/search/?api=1&query=Port+Road+Project+Whangamata+New+Zealand"},
+  {"id": "a940594d-12f3-5c87-9bb4-6c68f06d4255", "name": "The Falls Retreat (Karangahake)", "notiz": "Foodie-Spot: Restaurant in der Karangahake-Schlucht bei Waihi. Im Cuisine Good Food Guide 2025. Am 20.12. auf dem Weg nach Waitomo.", "lat": -37.41, "lng": 175.769, "link": "https://www.google.com/maps/search/?api=1&query=The+Falls+Retreat+Waikino+New+Zealand"},
+  {"id": "ad85194e-5d36-5a3a-b8cd-9fd29625226e", "name": "Sabroso (Rotorua)", "notiz": "Foodie-Spot: Lateinamerikanische Küche. Im Cuisine Good Food Guide 2025. Lage ungefähr, Google Maps sucht per Name. 21.12.", "lat": -38.138, "lng": 176.251, "link": "https://www.google.com/maps/search/?api=1&query=Sabroso+Rotorua+New+Zealand"},
+  {"id": "d9a9eef3-ea7d-5ffc-9e11-c051e449f32d", "name": "Embra (Taupō)", "notiz": "Foodie-Spot: 2023 eröffnet und schon 2 Hüte im Cuisine Guide. Inhaber Phill Blackburne ist selbst der Koch. 23.12., eher ohne Kinder oder früh am Abend.", "lat": -38.688, "lng": 176.072, "link": "https://www.google.com/maps/search/?api=1&query=Embra+Taupo+New+Zealand"},
+  {"id": "79029f4b-5a82-528b-9f4f-1166ddc9690c", "name": "Lionel's (Taupō)", "notiz": "Foodie-Spot: Neu am Seeufer, 2026 zum ersten Mal im Cuisine Guide. 23.12.", "lat": -38.6895, "lng": 176.069, "link": "https://www.google.com/maps/search/?api=1&query=Lionel%27s+Taupo+New+Zealand"},
+  {"id": "cf8b052c-e42e-5043-b7a7-864b0f6b8c1a", "name": "French Market (Taupō)", "notiz": "Foodie-Spot: Französisches Deli von Köchin Marie Legoux, 2026 neu im Cuisine Guide. Gut für ein Picknick am See. 23.12.", "lat": -38.686, "lng": 176.0745, "link": "https://www.google.com/maps/search/?api=1&query=French+Market+Taupo+New+Zealand"},
+  {"id": "a8b1b740-e80b-5ed1-95d9-a973a6f311b4", "name": "Restaurant Ari (Hastings)", "notiz": "Foodie-Spot: Mitte 2025 eröffnet. Cuisine nennt es „one to watch“, mediterran und saisonal. Geführt von Emma und Simon Lillico. Nah bei Ruth, rund um den 24.–27.12.", "lat": -39.642, "lng": 176.853, "link": "https://www.google.com/maps/search/?api=1&query=Restaurant+Ari+Hastings+New+Zealand"},
+  {"id": "0d7425ef-56ab-5f54-951e-9bc08103ee8c", "name": "Mesita (Martinborough)", "notiz": "Foodie-Spot: Fried Chicken und Margaritas. Eine Winzerin vor Ort nennt es „das beste Restaurant der Wairarapa“ (The Spinoff 2026), auch im Cuisine Guide 2025. Von Carterton 20 Minuten.", "lat": -41.218, "lng": 175.459, "link": "https://www.google.com/maps/search/?api=1&query=Mesita+Martinborough+New+Zealand"},
+  {"id": "ba8d8996-1685-5f0e-9a93-6fd438a1e899", "name": "Stable (Greytown)", "notiz": "Foodie-Spot: Nur am Wochenende vormittags. Lokaler Geheimtipp aus dem Wairarapa-Insiderguide von The Spinoff (2026). Von Carterton 10 Minuten.", "lat": -41.081, "lng": 175.46, "link": "https://www.google.com/maps/search/?api=1&query=Stable+Greytown+New+Zealand"},
+  {"id": "0a837f21-d494-51a8-beda-36fddc6e5211", "name": "The Land Girl (Pirinoa)", "notiz": "Foodie-Spot: Landcafé auf dem Weg zum Cape Palliser (Ruths Robben-Tipp), empfohlen im Wairarapa-Insiderguide von The Spinoff (2026).", "lat": -41.351, "lng": 175.201, "link": "https://www.google.com/maps/search/?api=1&query=The+Land+Girl+Pirinoa+New+Zealand"}
+];
 const missingOf = (list) => { const have = new Set((S.orte || []).map((o) => o.id)); return list.filter((t) => !have.has(t.id)); };
 const tipsMissing = () => missingOf(TIPS);
 function importTips(list = TIPS, what = 'Tipps') {
   const miss = missingOf(list); if (!miss.length) return;
   for (const t of miss) {
-    const o = { link: null, ...t, empfohlen_von: list === OPSHOPS ? null : tipBy(t), kategorie: list === OPSHOPS ? 'opshop' : (ESSEN_TIPS.includes(t.id) ? 'essen' : null), von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
+    const o = { link: null, ...t, empfohlen_von: (list === OPSHOPS || list === FOODIE) ? null : tipBy(t), kategorie: list === OPSHOPS ? 'opshop' : list === FOODIE ? 'essen' : (ESSEN_TIPS.includes(t.id) ? 'essen' : null), von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
     S.orte.push(o); OUT.orte[o.id] = { ...o };
   }
   saveLocal(); render(); syncSoon();
@@ -1247,6 +1266,9 @@ function renderMapBar() {
   const missShops = missingOf(OPSHOPS);
   $('#shopImport').hidden = !missShops.length;
   $('#shopImport').textContent = 'Op Shops übernehmen (' + missShops.length + ')';
+  const missFood = missingOf(FOODIE);
+  $('#foodImport').hidden = !missFood.length;
+  $('#foodImport').textContent = 'Foodie-Spots übernehmen (' + missFood.length + ')';
 }
 $('#mapBar').addEventListener('click', (e) => {
   const r = e.target.closest('[data-route]');
@@ -1255,6 +1277,7 @@ $('#mapBar').addEventListener('click', (e) => {
 });
 $('#tipImport').addEventListener('click', () => importTips(TIPS, 'Tipps'));
 $('#shopImport').addEventListener('click', () => importTips(OPSHOPS, 'Op Shops'));
+$('#foodImport').addEventListener('click', () => importTips(FOODIE, 'Foodie-Spots'));
 function drawRoutes() {
   if (!map) return;
   const shown = [];
