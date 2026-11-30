@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1010</title>
+<title>Zu zweit 1011</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -270,6 +270,16 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
 .pin.other { background: var(--pink); color: #101010; }
 .pin.done { background: var(--butter); color: #101010; }
 .pin.temp { background: #101010; color: #fff; border-color: #fff; }
+/* Eigene Farben: Tipps von Mark, Tipps von Helle, Op Shops */
+:root { --g-mark: #7a3cf0; --g-helle: #00a39a; --g-opshop: #9c5a1e; --g-tip: #8a8f98; }
+.pin.g-mark { background: var(--g-mark); color: #fff; }
+.pin.g-helle { background: var(--g-helle); color: #101010; }
+.pin.g-opshop { background: var(--g-opshop); color: #fff; }
+.pin.g-tip { background: var(--g-tip); color: #101010; }
+.pin.g-opshop span { font-size: 10px; letter-spacing: -.02em; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #101010; vertical-align: -1px; margin-right: 5px; }
+.sw.g-mark { background: var(--g-mark); } .sw.g-helle { background: var(--g-helle); } .sw.g-opshop { background: var(--g-opshop); } .sw.g-tip { background: var(--g-tip); }
+.legend { font: 600 12px/1 var(--sans); color: var(--fg); margin-right: 8px; white-space: nowrap; }
 .check { display: flex; gap: 12px; align-items: center; min-height: 44px; font: 700 13px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .03em; }
 .check input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; }
 
@@ -444,7 +454,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1010</p>
+    <p class="hint">Zu zweit 1011</p>
   </form>
 </dialog>
 
@@ -1054,8 +1064,9 @@ function updateMarkers() {
   const live = liveOrte().filter(ortVisible); const ids = new Set(live.map((o) => o.id));
   for (const [id, m] of markers) if (!ids.has(id)) { m.remove(); markers.delete(id); }
   for (const o of live) {
-    const cls = o.besucht_am ? 'done' : (o.von === me ? 'me' : 'other');
-    const label = o.besucht_am ? '✓' : initial(o.von || me);
+    const g = groupOf(o);
+    const cls = o.besucht_am ? 'done' : g ? 'g-' + g.key : (o.von === me ? 'me' : 'other');
+    const label = o.besucht_am ? '✓' : g ? g.label : initial(o.von || me);
     const key = [o.lat, o.lng, cls, label, o.name, o.notiz, o.besucht_am].join('|');
     let m = markers.get(o.id);
     if (!m) { m = L.marker([o.lat, o.lng], { icon: pinIcon(cls, label), title: o.name, keyboard: true }).addTo(map); m.bindPopup(''); markers.set(o.id, m); }
@@ -1115,6 +1126,17 @@ let routeLayers = {};
 ui.hideTips = LS.get('hideTips', []);
 ui.routes = LS.get('routes', []);
 const tipBy = (o) => { const m = /tipp von ([a-zäöüß]+)/i.exec(o.notiz || ''); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null; };
+// Gruppe eines Orts für die Farbe: Tipp von Mark/Helle/sonstwem oder Op Shop (am Namen/Kommentar erkannt)
+const OPSHOP = /\bop[\s-]?shops?\b|opportunity shop|second[\s-]?hand|thrift|hospice shop|salvation army|\bsalvos\b/i;
+const ORT_GROUPS = { mark: 'Tipps von Mark', helle: 'Tipps von Helle', opshop: 'Op Shops', tip: 'andere Tipps' };
+function groupOf(o) {
+  const who = tipBy(o);
+  if (who === 'Mark') return { key: 'mark', label: 'M' };
+  if (who === 'Helle') return { key: 'helle', label: 'H' };
+  if (OPSHOP.test((o.name || '') + ' ' + (o.notiz || ''))) return { key: 'opshop', label: 'OS' };
+  if (who) return { key: 'tip', label: who[0] };
+  return null;
+}
 const ortVisible = (o) => !ui.hideTips.includes(tipBy(o));
 const tipsMissing = () => { const have = new Set((S.orte || []).map((o) => o.id)); return TIPS.filter((t) => !have.has(t.id)); };
 function importTips() {
@@ -1128,9 +1150,12 @@ function importTips() {
 }
 function renderMapBar() {
   const people = [...new Set(liveOrte().map(tipBy).filter(Boolean))].sort();
+  const usedSet = new Set(liveOrte().map((o) => (groupOf(o) || {}).key).filter(Boolean));
+  const used = Object.keys(ORT_GROUPS).filter((k) => usedSet.has(k));
   const chip = (attr, val, on, label) => `<button type="button" class="chip" ${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
   $('#mapBar').innerHTML =
     `<div class="mrow"><span>Routen</span>${ROUTEN.map((r) => chip('data-route', r.key, ui.routes.includes(r.key), r.name)).join('')}</div>` +
+    (used.length ? `<div class="mrow"><span>Farben</span>${used.map((k) => `<span class="legend"><span class="sw g-${k}"></span>${esc(ORT_GROUPS[k])}</span>`).join('')}</div>` : '') +
     (people.length ? `<div class="mrow"><span>Tipps verbergen</span>${people.map((p) => chip('data-hide', p, ui.hideTips.includes(p), p)).join('')}</div>` : '');
   const miss = tipsMissing();
   $('#tipImport').hidden = !miss.length;
@@ -1271,8 +1296,10 @@ function renderOrte() {
   $('#orteN').textContent = (live.length || '') + (hid ? ' (' + hid + ' ausgeblendet)' : '');
   $('#orte').innerHTML = live.length ? live.map((o) => {
     const meta = [];
+    const g = groupOf(o);
+    if (g) meta.push(`<span><span class="sw g-${g.key}"></span>${esc(ORT_GROUPS[g.key])}</span>`);
     if (isNewOrt(o)) meta.push(`<span class="new">neu von ${esc(nameOf(o.von))}</span>`);
-    else meta.push(esc(nameOf(o.von || me)));
+    else if (!g) meta.push(esc(nameOf(o.von || me)));
     if (o.besucht_am) meta.push(esc('dort gewesen ' + fmtStamp(o.besucht_am)));
     return `<li class="item${o.besucht_am ? ' done' : ''}" data-ort="${esc(o.id)}">
       <button type="button" class="tick" data-visit aria-label="${o.besucht_am ? 'Doch noch nicht dort gewesen' : 'Dort gewesen'}: ${esc(o.name)}" aria-pressed="${!!o.besucht_am}"><span>${CHECK}</span></button>
