@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1012</title>
+<title>Zu zweit 1013</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -271,10 +271,14 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
 .pin.done { background: var(--butter); color: #101010; }
 .pin.temp { background: #101010; color: #fff; border-color: #fff; }
 /* Eigene Farben: Tipps von Mark, Tipps von Helle, Op Shops */
-:root { --g-mark: #7a3cf0; --g-helle: #00a39a; --g-opshop: #9c5a1e; --g-tip: #8a8f98; }
+:root { --g-mark: #7a3cf0; --g-helle: #00a39a; --g-opshop: #9c5a1e; --g-essen: #d63a22; --g-tip: #8a8f98; }
 .pin.g-mark { background: var(--g-mark); color: #fff; }
 .pin.g-helle { background: var(--g-helle); color: #101010; }
 .pin.g-opshop { background: var(--g-opshop); color: #fff; }
+.pin.g-essen { background: var(--g-essen); color: #fff; }
+.sw.g-essen { background: var(--g-essen); }
+.otabs { margin: 4px 0 10px; }
+.otabs small { font: 500 11px/1 var(--mono); opacity: .7; }
 .pin.g-tip { background: var(--g-tip); color: #101010; }
 .pin.g-opshop span { font-size: 10px; letter-spacing: -.02em; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #101010; vertical-align: -1px; margin-right: 5px; }
@@ -348,11 +352,13 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     </div>
     <p class="maphint">Auf die Karte tippen oder suchen, um einen Ort zu merken.</p>
     <div class="places">
+      <div class="tabs otabs" id="ortTabs" role="group" aria-label="Orte filtern"></div>
       <div class="gh"><h2>Orte</h2><span id="orteN"></span></div>
       <ul id="orte" class="items"></ul>
     </div>
     <div id="mapBar" class="mapbar"></div>
     <button id="tipImport" class="btn pink wide tipimp" type="button" hidden>Tipps übernehmen</button>
+    <button id="shopImport" class="btn pink wide tipimp" type="button" hidden>Op Shops übernehmen</button>
     <div class="mapend"></div>
   </section>
 
@@ -454,7 +460,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1012</p>
+    <p class="hint">Zu zweit 1013</p>
   </form>
 </dialog>
 
@@ -958,6 +964,7 @@ async function start() {
   if (!me) me = 'a';
   render();
   await sync();
+  if (migrateEssen()) render();
   if (!LS.get('me', null) && S.namen && S.namen.a) askWho();
   loadRealtime();
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -1125,7 +1132,6 @@ const ROUTEN = [
     ['Carterton', '29.12.–3.1.', -41.0240, 175.5280], ['Fähre Wellington', '4.1., 15 Uhr', -41.2790, 174.7790] ] },
 ];
 let routeLayers = {};
-ui.hideTips = LS.get('hideTips', []);
 ui.routes = LS.get('routes', []);
 const tipBy = (o) => { const m = /tipp von ([a-zäöüß]+)/i.exec(o.notiz || ''); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null; };
 // Felder „empfohlen_von“ und „kategorie“ (ab 1012, supabase-empfohlen.sql). Solange der Server sie noch nicht kennt,
@@ -1133,51 +1139,88 @@ const tipBy = (o) => { const m = /tipp von ([a-zäöüß]+)/i.exec(o.notiz || ''
 const cap = (w) => w ? w[0].toUpperCase() + w.slice(1) : w;
 const recBy = (o) => ('empfohlen_von' in o) ? (o.empfohlen_von || null) : tipBy(o);
 const catOf = (o) => ('kategorie' in o) ? (o.kategorie || null) : (OPSHOP.test((o.name || '') + ' ' + (o.notiz || '')) ? 'opshop' : null);
-const KATEGORIEN = [['', 'Keine'], ['opshop', 'Op Shop']];
+const KATEGORIEN = [['', 'Keine'], ['essen', 'Essen'], ['opshop', 'Op Shop']];
 const OPSHOP = /\bop[\s-]?shops?\b|opportunity shop|second[\s-]?hand|thrift|hospice shop|salvation army|\bsalvos\b/i;
-const ORT_GROUPS = { mark: 'Tipps von Mark', helle: 'Tipps von Helle', opshop: 'Op Shops', tip: 'andere Tipps' };
+const ORT_GROUPS = { mark: 'Tipps von Mark', helle: 'Tipps von Helle', essen: 'Essen', opshop: 'Op Shops', tip: 'andere Tipps' };
 function groupOf(o) {
+  // Kategorie geht vor Empfehler: Fish & Chips von Mark ist rot (Essen), nicht lila
+  const cat = catOf(o);
+  if (cat === 'essen') return { key: 'essen', label: 'E' };
+  if (cat === 'opshop') return { key: 'opshop', label: 'OS' };
   const who = recBy(o); const lw = (who || '').toLowerCase();
   if (lw === 'mark') return { key: 'mark', label: 'M' };
   if (lw === 'helle') return { key: 'helle', label: 'H' };
-  if (catOf(o) === 'opshop') return { key: 'opshop', label: 'OS' };
   if (who) return { key: 'tip', label: who[0] };
   return null;
 }
-ui.hideCats = LS.get('hideCats', []);
-const ortVisible = (o) => !ui.hideTips.includes(recBy(o)) && !ui.hideCats.includes(catOf(o));
-const tipsMissing = () => { const have = new Set((S.orte || []).map((o) => o.id)); return TIPS.filter((t) => !have.has(t.id)); };
-function importTips() {
-  const miss = tipsMissing(); if (!miss.length) return;
+// Reiter unter der Karte: filtern Karte und Ortsliste (ab 1013)
+const ORT_TABS = [['alle', 'Liste', () => true], ['tipps', 'Tipps', (o) => !!recBy(o)], ['essen', 'Essen', (o) => catOf(o) === 'essen'], ['shops', 'Shops', (o) => catOf(o) === 'opshop']];
+ui.ortTab = LS.get('ortTab', 'alle'); if (!ORT_TABS.some(([k]) => k === ui.ortTab)) ui.ortTab = 'alle';
+const ortVisible = (o) => ORT_TABS.find(([k]) => k === ui.ortTab)[2](o);
+function renderOrtTabs() {
+  const all = liveOrte();
+  $('#ortTabs').innerHTML = ORT_TABS.map(([k, l, f]) => `<button type="button" data-otab="${k}" aria-pressed="${ui.ortTab === k}">${l} <small>${all.filter(f).length}</small></button>`).join('');
+}
+$('#ortTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-otab]'); if (!b) return;
+  ui.ortTab = b.dataset.otab; LS.set('ortTab', ui.ortTab); renderOrte();
+});
+// Einmalig: Essens-Tipps bekommen die Kategorie Essen (beide iPhones setzen denselben Wert)
+const ESSEN_TIPS = ['ee3f0eae-0f29-5d21-ad36-d35fefbe93af', '738c09dd-291e-5c06-baac-1f78c134882a', 'e3ae9744-209c-50f4-9160-4f726b75ee30'];
+function migrateEssen() {
+  if (LS.get('essenMig', false)) return;
+  let n = 0;
+  for (const id of ESSEN_TIPS) { const o = ortById(id); if (o && ('kategorie' in o) && !o.kategorie) { o.kategorie = 'essen'; putOrt(o); n++; } }
+  if (ESSEN_TIPS.some((id) => { const o = ortById(id); return o && ('kategorie' in o); })) LS.set('essenMig', true);
+  return n;
+}
+// Op Shops entlang Variante A und Napier → Carterton (Jonathans Auswahl, in Fahrtrichtung). Pins ungefähr im Ort,
+// „Google Maps“ sucht den Laden per Name. Feste IDs wie bei den Tipps.
+const OPSHOPS = [
+  {"id": "87a3eec8-208e-5be4-97be-350a271a37a6", "name": "Moral Fibre (Ponsonby)", "notiz": "Op Shop: Team besonders freundlich und hilfsbereit. Eher ausgesuchter Laden mit Markenkleidung als Wühltisch.", "lat": -36.856, "lng": 174.746, "link": "https://www.google.com/maps/search/?api=1&query=Moral+Fibre+Ponsonby+Auckland+New+Zealand"},
+  {"id": "3e9ac4dd-feea-5ec0-89cb-3b8c19f6d0d2", "name": "Family Op Shop Whitianga", "notiz": "Op Shop: Ehrenamtliche arbeiten mit viel Sorgfalt und Respekt, Kleidung gebügelt und sauber präsentiert. Kurzer Abstecher von Hahei.", "lat": -36.833, "lng": 175.704, "link": "https://www.google.com/maps/search/?api=1&query=Family+Op+Shop+Whitianga+New+Zealand"},
+  {"id": "41cb1506-acd9-5279-bfcc-c7c19e09a406", "name": "Whangamata Anglican Op Shop", "notiz": "Op Shop: „Liebes Damenteam“, freundlich und gesprächig, gute Preise. Passt am 19.12. zum Einkaufsstopp.", "lat": -37.2088, "lng": 175.8715, "link": "https://www.google.com/maps/search/?api=1&query=Anglican+Op+Shop+Whangamata+New+Zealand"},
+  {"id": "f1cd7ad1-2f87-52ca-be30-280bde516725", "name": "Hato Hone St John Op Shop Whangamatā", "notiz": "Op Shop: Die Damen arrangieren die Sachen liebevoll und respektvoll. Gleich um die Ecke vom Anglican Op Shop.", "lat": -37.2082, "lng": 175.8732, "link": "https://www.google.com/maps/search/?api=1&query=St+John+Op+Shop+Whangamata+New+Zealand"},
+  {"id": "ef00e894-00ee-5883-9ce7-7ec56a2cc23b", "name": "Waihi Underground Market", "notiz": "Op Shop: Von Antiquitäten bis modern, „wunderbare Leute“. Am 20.12. auf dem Weg nach Waitomo.", "lat": -37.3922, "lng": 175.8408, "link": "https://www.google.com/maps/search/?api=1&query=Waihi+Underground+Market+New+Zealand"},
+  {"id": "6c3f4ce8-e246-5471-81d9-c40a8de334e2", "name": "St Vincent de Paul Te Ngae (Rotorua)", "notiz": "Op Shop: Klein und versteckt, bewusst soziale Preise, Kleidung meist 2 NZ$. Für viele der beste Op Shop in Rotorua.", "lat": -38.134, "lng": 176.293, "link": "https://www.google.com/maps/search/?api=1&query=St+Vincent+de+Paul+Te+Ngae+Rotorua+New+Zealand"},
+  {"id": "61f8b6a9-2dd6-51fc-ac58-fc7f1e81e6a7", "name": "Hospice Shop Taupō", "notiz": "Op Shop: Fröhliches Team, aufgeräumt, Sortiment wechselt oft. Eine Rezension klagt über gestiegene Preise.", "lat": -38.6865, "lng": 176.071, "link": "https://www.google.com/maps/search/?api=1&query=Hospice+Shop+Taupo+New+Zealand"},
+  {"id": "adb0d159-0441-5310-a1eb-175b3e695a99", "name": "Wairarapa Resource Centre (Masterton)", "notiz": "Op Shop: Liebes Team, Kaminfeuer zum Aufwärmen, Kleider schon ab 1 NZ$. Am 27. oder 28.12. auf dem Weg nach Castlepoint.", "lat": -40.95, "lng": 175.66, "link": "https://www.google.com/maps/search/?api=1&query=Wairarapa+Resource+Centre+Masterton+New+Zealand"},
+  {"id": "adac22e1-0dbd-526e-9cca-1353268ab8ec", "name": "Vinnies Carterton", "notiz": "Op Shop: Direkt bei den Freunden, meiste Kleidung 2 NZ$.", "lat": -41.0255, "lng": 175.5275, "link": "https://www.google.com/maps/search/?api=1&query=St+Vincent+de+Paul+Carterton+New+Zealand"},
+  {"id": "3369fb8c-9000-5047-83cd-c9392da29d8d", "name": "Mrs. Hope's Second Chance Emporium (Featherston)", "notiz": "Op Shop: 4,7 Sterne, freundliche, warmherzige Mitarbeiter, Schnäppchen. Am 4.1. auf dem Weg zur Fähre.", "lat": -41.1165, "lng": 175.3255, "link": "https://www.google.com/maps/search/?api=1&query=Mrs+Hope%27s+Second+Chance+Emporium+Featherston+New+Zealand"}
+];
+const missingOf = (list) => { const have = new Set((S.orte || []).map((o) => o.id)); return list.filter((t) => !have.has(t.id)); };
+const tipsMissing = () => missingOf(TIPS);
+function importTips(list = TIPS, what = 'Tipps') {
+  const miss = missingOf(list); if (!miss.length) return;
   for (const t of miss) {
-    const o = { ...t, empfohlen_von: tipBy(t), kategorie: null, link: null, von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
+    const o = { link: null, ...t, empfohlen_von: list === OPSHOPS ? null : tipBy(t), kategorie: list === OPSHOPS ? 'opshop' : (ESSEN_TIPS.includes(t.id) ? 'essen' : null), von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
     S.orte.push(o); OUT.orte[o.id] = { ...o };
   }
   saveLocal(); render(); syncSoon();
-  toast(miss.length + ' Tipps übernommen');
+  toast(miss.length + ' ' + what + ' übernommen');
 }
 function renderMapBar() {
-  const people = [...new Set(liveOrte().map(recBy).filter(Boolean))].sort();
-  const cats = KATEGORIEN.filter(([k]) => k && liveOrte().some((o) => catOf(o) === k));
   const usedSet = new Set(liveOrte().map((o) => (groupOf(o) || {}).key).filter(Boolean));
   const used = Object.keys(ORT_GROUPS).filter((k) => usedSet.has(k));
   const chip = (attr, val, on, label) => `<button type="button" class="chip" ${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
   $('#mapBar').innerHTML =
     `<div class="mrow"><span>Routen</span>${ROUTEN.map((r) => chip('data-route', r.key, ui.routes.includes(r.key), r.name)).join('')}</div>` +
     (used.length ? `<div class="mrow"><span>Farben</span>${used.map((k) => `<span class="legend"><span class="sw g-${k}"></span>${esc(ORT_GROUPS[k])}</span>`).join('')}</div>` : '') +
-    (people.length || cats.length ? `<div class="mrow"><span>Verbergen</span>${people.map((p) => chip('data-hide', p, ui.hideTips.includes(p), 'Tipps ' + p)).join('')}${cats.map(([k, l]) => chip('data-hidecat', k, ui.hideCats.includes(k), l + 's')).join('')}</div>` : '');
+    '';
   const miss = tipsMissing();
   $('#tipImport').hidden = !miss.length;
   $('#tipImport').textContent = 'Tipps von Helle & Mark übernehmen (' + miss.length + ')';
+  const missShops = missingOf(OPSHOPS);
+  $('#shopImport').hidden = !missShops.length;
+  $('#shopImport').textContent = 'Op Shops übernehmen (' + missShops.length + ')';
 }
 $('#mapBar').addEventListener('click', (e) => {
-  const r = e.target.closest('[data-route]'); const h = e.target.closest('[data-hide]'); const c = e.target.closest('[data-hidecat]');
+  const r = e.target.closest('[data-route]');
   const flip = (arr, v) => arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
   if (r) { ui.routes = flip(ui.routes, r.dataset.route); LS.set('routes', ui.routes); drawRoutes(); renderMapBar(); }
-  if (h) { ui.hideTips = flip(ui.hideTips, h.dataset.hide); LS.set('hideTips', ui.hideTips); renderOrte(); renderMapBar(); }
-  if (c) { ui.hideCats = flip(ui.hideCats, c.dataset.hidecat); LS.set('hideCats', ui.hideCats); renderOrte(); renderMapBar(); }
 });
-$('#tipImport').addEventListener('click', importTips);
+$('#tipImport').addEventListener('click', () => importTips(TIPS, 'Tipps'));
+$('#shopImport').addEventListener('click', () => importTips(OPSHOPS, 'Op Shops'));
 function drawRoutes() {
   if (!map) return;
   const shown = [];
@@ -1302,8 +1345,8 @@ async function importShared(raw) {
 /* Liste der Orte, von Nord nach Süd */
 function renderOrte() {
   const all = liveOrte(); const live = all.filter(ortVisible).sort((a, b) => b.lat - a.lat);
-  const hid = all.length - live.length;
-  $('#orteN').textContent = (live.length || '') + (hid ? ' (' + hid + ' ausgeblendet)' : '');
+  renderOrtTabs();
+  $('#orteN').textContent = live.length || '';
   $('#orte').innerHTML = live.length ? live.map((o) => {
     const meta = [];
     const g = groupOf(o);
