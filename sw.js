@@ -1,6 +1,6 @@
 /* Zu zweit: App-Hülle und Kartenkacheln offline verfügbar halten (Flugzeug, Camper).
    Die Daten selbst laufen nie über diesen Speicher. */
-const CACHE = 'zuzweit-1014';
+const CACHE = 'zuzweit-1015';
 const TILES = 'zuzweit-kacheln-osm'; // neuer Name: alte CARTO-Kacheln („API key required“) fliegen raus
 const SHELL = ['./', './index.html', './config.js', './apple-touch-icon.png', './lib/leaflet/leaflet.js', './lib/leaflet/leaflet.css'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -25,7 +25,8 @@ self.addEventListener('fetch', (e) => {
   const lib = /fonts\.(googleapis|gstatic)\.com$|cdn\.jsdelivr\.net$/.test(url.hostname);
   if (!own && !lib) return;
   if (own) {                                                       // erst Netz (für Updates), sonst Speicher
-    e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((k) => k.put(req, c)); return r; })
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => { const c = r.clone();  // no-cache: am Browser-Zwischenspeicher (GitHub: 10 Min.) vorbei beim Server nachfragen
+      caches.open(CACHE).then((k) => k.put(req, c)); return r; })
       .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
   } else {                                                         // Schriften, Bibliothek: erst Speicher
     e.respondWith(caches.match(req).then((r) => r || fetch(req).then((n) => { const c = n.clone(); caches.open(CACHE).then((k) => k.put(req, c)); return n; })));
