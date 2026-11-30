@@ -34,6 +34,7 @@ Online: https://inandoutliner.github.io/zuzweit/
 
 - Knopf „Tipps von Helle & Mark übernehmen“ unter der Karte speichert 32 Spots aus den Empfehlungen als Orte. Kommentar beginnt mit „Tipp von Helle:“ bzw. „Tipp von Mark:“. Feste IDs, daher keine Doppelten, wenn beide iPhones übernehmen. Gelöschte Tipps kommen nicht wieder.
 - „Tipps verbergen“: Knöpfe je Person (aus „Tipp von …“ im Kommentar gelesen) blenden deren Orte auf Karte und Liste aus. Merkt sich jedes iPhone selbst.
+- Farben (ab 1011): Tipps von Mark lila („M“), Tipps von Helle türkis („H“), Op Shops braun („OS“), Tipps von anderen grau. Op Shops erkennt die App an „Op Shop“, „Opportunity Shop“, „Second Hand“, „Thrift“, „Hospice Shop“ oder „Salvation Army“/„Salvos“ in Name oder Kommentar. Dort gewesen bleibt gelb mit Haken. Unter der Karte erklärt die Zeile „Farben“ die Bedeutung, in der Liste steht ein Farbpunkt.
 - „Routen“: Variante A (grün), Variante B (orange, gestrichelt), Napier → Fähre (rot) als Linien mit nummerierten Stopps. Gerade Linien zwischen den Stopps, nicht entlang der Straße. Daten fest im Code (`ROUTEN`), keine Datenbank-Änderung.
 
 ## Google Maps (ab 1006)
