@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1011</title>
+<title>Zu zweit 1012</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -454,7 +454,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1011</p>
+    <p class="hint">Zu zweit 1012</p>
   </form>
 </dialog>
 
@@ -463,7 +463,9 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
   <form method="dialog" id="fOrt">
     <div class="sh"><h2 id="oHead">Ort</h2><button class="x" value="cancel" formnovalidate aria-label="Schließen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="field"><label for="oName">Name</label><input id="oName" required maxlength="120"></div>
-    <div class="field"><label for="oNote">Kommentar</label><textarea id="oNote" maxlength="1000" rows="3" placeholder="Warum hierhin? Tipp von wem? Was beachten?"></textarea></div>
+    <div class="field"><label for="oNote">Kommentar</label><textarea id="oNote" maxlength="1000" rows="3" placeholder="Warum hierhin? Was beachten?"></textarea></div>
+    <div class="field"><label for="oRec">Empfohlen von</label><input id="oRec" maxlength="40" list="oRecList" autocomplete="off" placeholder="z. B. Mark, Helle (leer = eigener Ort)"><datalist id="oRecList"></datalist></div>
+    <div class="field"><label for="oCat">Kategorie</label><select id="oCat"></select></div>
     <label class="check" id="oDoneWrap"><input type="checkbox" id="oDone"> Waren wir schon</label>
     <p id="oMeta" class="hint"></p>
     <div class="btns"><a class="btn" id="oGmaps">In Google Maps ansehen</a><a class="btn" id="oMaps" target="_blank" rel="noopener">Apple Karten</a></div>
@@ -1126,46 +1128,54 @@ let routeLayers = {};
 ui.hideTips = LS.get('hideTips', []);
 ui.routes = LS.get('routes', []);
 const tipBy = (o) => { const m = /tipp von ([a-zäöüß]+)/i.exec(o.notiz || ''); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null; };
-// Gruppe eines Orts für die Farbe: Tipp von Mark/Helle/sonstwem oder Op Shop (am Namen/Kommentar erkannt)
+// Felder „empfohlen_von“ und „kategorie“ (ab 1012, supabase-empfohlen.sql). Solange der Server sie noch nicht kennt,
+// liest die App sie wie bisher aus dem Kommentar („Tipp von …“) bzw. aus Name/Kommentar (Op Shop).
+const cap = (w) => w ? w[0].toUpperCase() + w.slice(1) : w;
+const recBy = (o) => ('empfohlen_von' in o) ? (o.empfohlen_von || null) : tipBy(o);
+const catOf = (o) => ('kategorie' in o) ? (o.kategorie || null) : (OPSHOP.test((o.name || '') + ' ' + (o.notiz || '')) ? 'opshop' : null);
+const KATEGORIEN = [['', 'Keine'], ['opshop', 'Op Shop']];
 const OPSHOP = /\bop[\s-]?shops?\b|opportunity shop|second[\s-]?hand|thrift|hospice shop|salvation army|\bsalvos\b/i;
 const ORT_GROUPS = { mark: 'Tipps von Mark', helle: 'Tipps von Helle', opshop: 'Op Shops', tip: 'andere Tipps' };
 function groupOf(o) {
-  const who = tipBy(o);
-  if (who === 'Mark') return { key: 'mark', label: 'M' };
-  if (who === 'Helle') return { key: 'helle', label: 'H' };
-  if (OPSHOP.test((o.name || '') + ' ' + (o.notiz || ''))) return { key: 'opshop', label: 'OS' };
+  const who = recBy(o); const lw = (who || '').toLowerCase();
+  if (lw === 'mark') return { key: 'mark', label: 'M' };
+  if (lw === 'helle') return { key: 'helle', label: 'H' };
+  if (catOf(o) === 'opshop') return { key: 'opshop', label: 'OS' };
   if (who) return { key: 'tip', label: who[0] };
   return null;
 }
-const ortVisible = (o) => !ui.hideTips.includes(tipBy(o));
+ui.hideCats = LS.get('hideCats', []);
+const ortVisible = (o) => !ui.hideTips.includes(recBy(o)) && !ui.hideCats.includes(catOf(o));
 const tipsMissing = () => { const have = new Set((S.orte || []).map((o) => o.id)); return TIPS.filter((t) => !have.has(t.id)); };
 function importTips() {
   const miss = tipsMissing(); if (!miss.length) return;
   for (const t of miss) {
-    const o = { ...t, link: null, von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
+    const o = { ...t, empfohlen_von: tipBy(t), kategorie: null, link: null, von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
     S.orte.push(o); OUT.orte[o.id] = { ...o };
   }
   saveLocal(); render(); syncSoon();
   toast(miss.length + ' Tipps übernommen');
 }
 function renderMapBar() {
-  const people = [...new Set(liveOrte().map(tipBy).filter(Boolean))].sort();
+  const people = [...new Set(liveOrte().map(recBy).filter(Boolean))].sort();
+  const cats = KATEGORIEN.filter(([k]) => k && liveOrte().some((o) => catOf(o) === k));
   const usedSet = new Set(liveOrte().map((o) => (groupOf(o) || {}).key).filter(Boolean));
   const used = Object.keys(ORT_GROUPS).filter((k) => usedSet.has(k));
   const chip = (attr, val, on, label) => `<button type="button" class="chip" ${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
   $('#mapBar').innerHTML =
     `<div class="mrow"><span>Routen</span>${ROUTEN.map((r) => chip('data-route', r.key, ui.routes.includes(r.key), r.name)).join('')}</div>` +
     (used.length ? `<div class="mrow"><span>Farben</span>${used.map((k) => `<span class="legend"><span class="sw g-${k}"></span>${esc(ORT_GROUPS[k])}</span>`).join('')}</div>` : '') +
-    (people.length ? `<div class="mrow"><span>Tipps verbergen</span>${people.map((p) => chip('data-hide', p, ui.hideTips.includes(p), p)).join('')}</div>` : '');
+    (people.length || cats.length ? `<div class="mrow"><span>Verbergen</span>${people.map((p) => chip('data-hide', p, ui.hideTips.includes(p), 'Tipps ' + p)).join('')}${cats.map(([k, l]) => chip('data-hidecat', k, ui.hideCats.includes(k), l + 's')).join('')}</div>` : '');
   const miss = tipsMissing();
   $('#tipImport').hidden = !miss.length;
   $('#tipImport').textContent = 'Tipps von Helle & Mark übernehmen (' + miss.length + ')';
 }
 $('#mapBar').addEventListener('click', (e) => {
-  const r = e.target.closest('[data-route]'); const h = e.target.closest('[data-hide]');
+  const r = e.target.closest('[data-route]'); const h = e.target.closest('[data-hide]'); const c = e.target.closest('[data-hidecat]');
   const flip = (arr, v) => arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
   if (r) { ui.routes = flip(ui.routes, r.dataset.route); LS.set('routes', ui.routes); drawRoutes(); renderMapBar(); }
   if (h) { ui.hideTips = flip(ui.hideTips, h.dataset.hide); LS.set('hideTips', ui.hideTips); renderOrte(); renderMapBar(); }
+  if (c) { ui.hideCats = flip(ui.hideCats, c.dataset.hidecat); LS.set('hideCats', ui.hideCats); renderOrte(); renderMapBar(); }
 });
 $('#tipImport').addEventListener('click', importTips);
 function drawRoutes() {
@@ -1333,6 +1343,10 @@ function openOrt(o, draft) {
   $('#oHead').textContent = o ? 'Ort' : 'Ort merken';
   $('#oName').value = src.name || '';
   $('#oNote').value = o ? o.notiz || '' : '';
+  $('#oRec').value = o ? recBy(o) || '' : '';
+  $('#oRecList').innerHTML = [...new Set(['Mark', 'Helle', ...liveOrte().map(recBy).filter(Boolean)])].map((n) => `<option value="${esc(n)}">`).join('');
+  $('#oCat').innerHTML = KATEGORIEN.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('');
+  $('#oCat').value = o ? catOf(o) || '' : '';
   $('#oDone').checked = !!(o && o.besucht_am);
   $('#oDoneWrap').hidden = !o; $('#oDel').hidden = !o;
   $('#oMeta').textContent = coord(src.lat, src.lng) + (o ? ' · gemerkt von ' + nameOf(o.von || me) + ', ' + fmtStamp(o.erstellt) : '');
@@ -1345,15 +1359,17 @@ $('#fOrt').addEventListener('submit', (e) => {
   if (e.submitter && e.submitter.value !== 'save') return;
   const name = $('#oName').value.trim(); if (!name) { e.preventDefault(); return; }
   const notiz = $('#oNote').value.trim() || null;
+  const empfohlen_von = cap($('#oRec').value.trim().replace(/\s+/g, ' ')) || null;
+  const kategorie = $('#oCat').value || null;
   if (editingOrt) {
     const o = ortById(editingOrt); if (!o) return;
     const done = $('#oDone').checked;
-    Object.assign(o, { name, notiz });
+    Object.assign(o, { name, notiz, empfohlen_von, kategorie });
     if (done && !o.besucht_am) { o.besucht_am = nowIso(); o.besucht_von = me; }
     if (!done) { o.besucht_am = null; o.besucht_von = null; }
     putOrt(o);
   } else if (draftOrt) {
-    putOrt({ id: uid(), name, notiz, lat: draftOrt.lat, lng: draftOrt.lng, link: draftOrt.link || null, von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false });
+    putOrt({ id: uid(), name, notiz, empfohlen_von, kategorie, lat: draftOrt.lat, lng: draftOrt.lng, link: draftOrt.link || null, von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false });
     clearTemp(); toast('Gemerkt: ' + name);
   }
 });
