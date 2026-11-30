@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1013</title>
+<title>Zu zweit 1014</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -271,11 +271,13 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
 .pin.done { background: var(--butter); color: #101010; }
 .pin.temp { background: #101010; color: #fff; border-color: #fff; }
 /* Eigene Farben: Tipps von Mark, Tipps von Helle, Op Shops */
-:root { --g-mark: #7a3cf0; --g-helle: #00a39a; --g-opshop: #9c5a1e; --g-essen: #d63a22; --g-tip: #8a8f98; }
+:root { --g-mark: #7a3cf0; --g-helle: #00a39a; --g-opshop: #9c5a1e; --g-essen: #d63a22; --g-ruth: #5b7f1a; --g-tip: #8a8f98; }
 .pin.g-mark { background: var(--g-mark); color: #fff; }
 .pin.g-helle { background: var(--g-helle); color: #101010; }
 .pin.g-opshop { background: var(--g-opshop); color: #fff; }
 .pin.g-essen { background: var(--g-essen); color: #fff; }
+.pin.g-ruth { background: var(--g-ruth); color: #fff; }
+.sw.g-ruth { background: var(--g-ruth); }
 .sw.g-essen { background: var(--g-essen); }
 .otabs { margin: 4px 0 10px; }
 .otabs small { font: 500 11px/1 var(--mono); opacity: .7; }
@@ -460,7 +462,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1013</p>
+    <p class="hint">Zu zweit 1014</p>
   </form>
 </dialog>
 
@@ -964,7 +966,7 @@ async function start() {
   if (!me) me = 'a';
   render();
   await sync();
-  if (migrateEssen()) render();
+  const mE = migrateEssen(), mR = migrateRuth(); if (mE || mR) render();
   if (!LS.get('me', null) && S.namen && S.namen.a) askWho();
   loadRealtime();
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -1116,7 +1118,21 @@ const TIPS = [
   {"id": "65c1e04c-99bd-54ca-aa50-62477cc1bce5", "name": "Forgotten World Highway (SH43)", "notiz": "Tipp von Helle: Taumarunui–Stratford, hohe Brücken, Tunnel, viele Kurven.", "lat": -39.145, "lng": 174.737},
   {"id": "5285abd8-903a-556a-8623-16840a0ddb1f", "name": "Bushlands Campingplatz", "notiz": "Tipp von Helle: Einer der besten Plätze in NZ. Fluss zum Baden, wilde Pferde. 6 km Schotter.", "lat": -39.0157, "lng": 174.858},
   {"id": "7daceace-5bf3-5582-9679-75c9126e6511", "name": "Tawhiti Museum", "notiz": "Tipp von Helle: NZ-Geschichte in Miniatur. Fr–Mo 10–16 Uhr.", "lat": -39.566, "lng": 174.307},
-  {"id": "36b8fec2-b421-5867-bf43-a57f734bb965", "name": "National Aquarium Napier", "notiz": "Tipp von Helle: Super Aquarium.", "lat": -39.4996, "lng": 176.9189}
+  {"id": "36b8fec2-b421-5867-bf43-a57f734bb965", "name": "National Aquarium Napier", "notiz": "Tipp von Helle: Super Aquarium.", "lat": -39.4996, "lng": 176.9189},
+  // Tipps von Ruth (ab 1014). Pins ungefähr.
+  {"id": "3cb385c3-045e-53df-b1d9-a644ee8ffba8", "name": "Auckland Zoo", "notiz": "Tipp von Ruth: Lohnt sich.", "lat": -36.864, "lng": 174.7196},
+  {"id": "66e49326-a900-5b8a-84c1-3898849ee79c", "name": "Cooks Beach", "notiz": "Tipp von Ruth: Strand auf der Coromandel.", "lat": -36.835, "lng": 175.738},
+  {"id": "74a286e6-65f8-5f0f-a9cc-1ea8c7198349", "name": "Driving Creek", "notiz": "Tipp von Ruth: Schmalspurbahn und Töpferei bei Coromandel Town.", "lat": -36.747, "lng": 175.51},
+  {"id": "2df3ffa9-a372-541c-8d09-ae6ac04eaf15", "name": "Pokohino Beach", "notiz": "Tipp von Ruth: Strand auf der Coromandel. Lage ungefähr.", "lat": -37.17, "lng": 175.884},
+  {"id": "e0d8ed68-84c4-5fa1-b7b3-2febb66d1880", "name": "Whakarewarewa Māori-Dorf", "notiz": "Tipp von Ruth: Māori-Siedlung. Fühlt sich zwar komisch an, ist aber eine interessante Erfahrung.", "lat": -38.1645, "lng": 176.2565},
+  {"id": "8190e6d3-c8ab-5973-9aa0-bae689b070bb", "name": "Rotorua Canopy Zipline", "notiz": "Tipp von Ruth: Seilrutschen durch den Urwald.", "lat": -38.115, "lng": 176.23},
+  {"id": "fe94c5ed-b985-5956-bc84-698a032a1c3a", "name": "Redwoods Rotorua", "notiz": "Tipp von Ruth: Mammutbaum-Wald, Spazierwege.", "lat": -38.159, "lng": 176.272},
+  {"id": "8fee5482-e3c0-50ca-b323-b33d4d9f5a11", "name": "Blue Lake (Tikitapu)", "notiz": "Tipp von Ruth: Blauer See, Campingplatz.", "lat": -38.196, "lng": 176.331},
+  {"id": "f4733b53-43d9-5df0-8588-86dca49c474b", "name": "Gisborne: Schwimmen mit Stachelrochen", "notiz": "Tipp von Ruth: „Swimming with the Stingrays“ bei Tatapouri.", "lat": -38.643, "lng": 178.117},
+  {"id": "a30f284f-1597-5c70-9859-138d10db09cc", "name": "Mt Taranaki", "notiz": "Tipp von Ruth: Vulkan, Wanderwege.", "lat": -39.2968, "lng": 174.0634},
+  {"id": "65ac3f2d-1095-56e3-a211-e2fbec15bd53", "name": "Hastings (Ruth)", "notiz": "Tipp von Ruth: Hawke's Bay, hier wohnen Ruth und Familie.", "lat": -39.639, "lng": 176.849},
+  {"id": "360901a9-5a19-5574-a17a-f4cae35fc8ab", "name": "Cape Palliser", "notiz": "Tipp von Ruth: Robbenkolonie.", "lat": -41.613, "lng": 175.29},
+  {"id": "6265846f-43ad-57f6-8c49-8a3cd40bf53e", "name": "Golden Bay", "notiz": "Tipp von Ruth: Auf der Südinsel natürlich die Golden Bay.", "lat": -40.857, "lng": 172.807}
 ];
 const ROUTEN = [
   { key: 'A', name: 'Variante A', color: '#0a8a5a', dash: null, stops: [
@@ -1141,7 +1157,7 @@ const recBy = (o) => ('empfohlen_von' in o) ? (o.empfohlen_von || null) : tipBy(
 const catOf = (o) => ('kategorie' in o) ? (o.kategorie || null) : (OPSHOP.test((o.name || '') + ' ' + (o.notiz || '')) ? 'opshop' : null);
 const KATEGORIEN = [['', 'Keine'], ['essen', 'Essen'], ['opshop', 'Op Shop']];
 const OPSHOP = /\bop[\s-]?shops?\b|opportunity shop|second[\s-]?hand|thrift|hospice shop|salvation army|\bsalvos\b/i;
-const ORT_GROUPS = { mark: 'Tipps von Mark', helle: 'Tipps von Helle', essen: 'Essen', opshop: 'Op Shops', tip: 'andere Tipps' };
+const ORT_GROUPS = { mark: 'Tipps von Mark', helle: 'Tipps von Helle', ruth: 'Tipps von Ruth', essen: 'Essen', opshop: 'Op Shops', tip: 'andere Tipps' };
 function groupOf(o) {
   // Kategorie geht vor Empfehler: Fish & Chips von Mark ist rot (Essen), nicht lila
   const cat = catOf(o);
@@ -1150,6 +1166,7 @@ function groupOf(o) {
   const who = recBy(o); const lw = (who || '').toLowerCase();
   if (lw === 'mark') return { key: 'mark', label: 'M' };
   if (lw === 'helle') return { key: 'helle', label: 'H' };
+  if (lw === 'ruth') return { key: 'ruth', label: 'R' };
   if (who) return { key: 'tip', label: who[0] };
   return null;
 }
@@ -1167,6 +1184,23 @@ $('#ortTabs').addEventListener('click', (e) => {
 });
 // Einmalig: Essens-Tipps bekommen die Kategorie Essen (beide iPhones setzen denselben Wert)
 const ESSEN_TIPS = ['ee3f0eae-0f29-5d21-ad36-d35fefbe93af', '738c09dd-291e-5c06-baac-1f78c134882a', 'e3ae9744-209c-50f4-9160-4f726b75ee30'];
+// Ruth empfiehlt auch Orte, die Helle schon genannt hat: dort nur den Kommentar ergänzen (einmalig, ohne Doppel)
+const RUTH_AUCH = {
+  '65c1e04c-99bd-54ca-aa50-62477cc1bce5': 'Auch Ruth empfiehlt den Forgotten Highway.',
+  '6f47a389-8e72-5742-8597-f771c5f37c98': 'Auch Ruth empfiehlt die Waitomo-Höhlen.',
+  '230ebfc9-b336-55f1-b582-56b43658129d': 'Auch Ruth empfiehlt Wai-O-Tapu.',
+  '59198513-3bb2-59fe-830b-8be05a0a51f5': 'Auch Ruth empfiehlt die heißen Quellen im Waikite Valley.',
+};
+function migrateRuth() {
+  if (LS.get('ruthMig', false)) return 0;
+  let n = 0;
+  for (const [id, add] of Object.entries(RUTH_AUCH)) {
+    const o = ortById(id);
+    if (o && !/ruth/i.test(o.notiz || '')) { o.notiz = ((o.notiz || '') + ' ' + add).trim(); putOrt(o); n++; }
+  }
+  if (Object.keys(RUTH_AUCH).some(ortById)) LS.set('ruthMig', true);
+  return n;
+}
 function migrateEssen() {
   if (LS.get('essenMig', false)) return;
   let n = 0;
@@ -1209,7 +1243,7 @@ function renderMapBar() {
     '';
   const miss = tipsMissing();
   $('#tipImport').hidden = !miss.length;
-  $('#tipImport').textContent = 'Tipps von Helle & Mark übernehmen (' + miss.length + ')';
+  $('#tipImport').textContent = 'Tipps von Helle, Mark & Ruth übernehmen (' + miss.length + ')';
   const missShops = missingOf(OPSHOPS);
   $('#shopImport').hidden = !missShops.length;
   $('#shopImport').textContent = 'Op Shops übernehmen (' + missShops.length + ')';
@@ -1387,7 +1421,7 @@ function openOrt(o, draft) {
   $('#oName').value = src.name || '';
   $('#oNote').value = o ? o.notiz || '' : '';
   $('#oRec').value = o ? recBy(o) || '' : '';
-  $('#oRecList').innerHTML = [...new Set(['Mark', 'Helle', ...liveOrte().map(recBy).filter(Boolean)])].map((n) => `<option value="${esc(n)}">`).join('');
+  $('#oRecList').innerHTML = [...new Set(['Mark', 'Helle', 'Ruth', ...liveOrte().map(recBy).filter(Boolean)])].map((n) => `<option value="${esc(n)}">`).join('');
   $('#oCat').innerHTML = KATEGORIEN.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('');
   $('#oCat').value = o ? catOf(o) || '' : '';
   $('#oDone').checked = !!(o && o.besucht_am);
