@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1016</title>
+<title>Zu zweit 1017</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -463,7 +463,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1016</p>
+    <p class="hint">Zu zweit 1017</p>
   </form>
 </dialog>
 
@@ -1133,7 +1133,14 @@ const TIPS = [
   {"id": "a30f284f-1597-5c70-9859-138d10db09cc", "name": "Mt Taranaki", "notiz": "Tipp von Ruth: Vulkan, Wanderwege.", "lat": -39.2968, "lng": 174.0634},
   {"id": "65ac3f2d-1095-56e3-a211-e2fbec15bd53", "name": "Hastings (Ruth)", "notiz": "Tipp von Ruth: Hawke's Bay, hier wohnen Ruth und Familie.", "lat": -39.639, "lng": 176.849},
   {"id": "360901a9-5a19-5574-a17a-f4cae35fc8ab", "name": "Cape Palliser", "notiz": "Tipp von Ruth: Robbenkolonie.", "lat": -41.613, "lng": 175.29},
-  {"id": "6265846f-43ad-57f6-8c49-8a3cd40bf53e", "name": "Golden Bay", "notiz": "Tipp von Ruth: Auf der Südinsel natürlich die Golden Bay.", "lat": -40.857, "lng": 172.807}
+  {"id": "6265846f-43ad-57f6-8c49-8a3cd40bf53e", "name": "Golden Bay", "notiz": "Tipp von Ruth: Auf der Südinsel natürlich die Golden Bay.", "lat": -40.857, "lng": 172.807},
+  // Weitere Tipps von Ruth (ab 1017): Tauranga, Waihi Beach, Paeroa
+  {"id": "3d7adef5-89ef-5fdc-81cd-74e8e7cc4c97", "name": "Pluto Eatery, Mt Maunganui", "notiz": "Tipp von Ruth: Überraschend gut, gute Preise, bestes Gelato. Lage ungefähr.", "lat": -37.6375, "lng": 176.184},
+  {"id": "64300da9-cfd3-5de1-90cd-f4f71d4107b5", "name": "McLaren Falls Glühwürmchen-Walk", "notiz": "Tipp von Ruth: Glühwürmchen-Walk im McLaren Falls Park bei Tauranga, nach Einbruch der Dunkelheit.", "lat": -37.8074, "lng": 176.0465},
+  {"id": "de33e5a3-80da-5fe0-9d8b-7df45dbc9697", "name": "Toi Tauranga Art Gallery", "notiz": "Tipp von Ruth: Kunstgalerie in Tauranga.", "lat": -37.6831, "lng": 176.1691},
+  {"id": "2150ab3d-9c43-500e-b223-0b8e19ba5d6a", "name": "Gather Cafe, Papamoa Beach", "notiz": "Tipp von Ruth: Café am Papamoa Beach.", "lat": -37.6977, "lng": 176.2853},
+  {"id": "3a67411f-500f-502e-bbd7-270a50ee8604", "name": "The Secret Garden, Waihi Beach", "notiz": "Tipp von Ruth: Garten-Café/Restaurant, familienfreundlich. Laut Google Do–Fr ab 16 Uhr, Sa–So ab 11 Uhr.", "lat": -37.4122, "lng": 175.9437},
+  {"id": "e8f2b717-f5fc-5c64-8b2c-5ece4ae55110", "name": "Arkwrights Antiques, Paeroa", "notiz": "Tipp von Ruth: Riesiger Antikladen zum Stöbern.", "lat": -37.3788, "lng": 175.6693}
 ];
 const ROUTEN = [
   { key: 'A', name: 'Variante A', color: '#0a8a5a', dash: null, stops: [
@@ -1184,7 +1191,7 @@ $('#ortTabs').addEventListener('click', (e) => {
   ui.ortTab = b.dataset.otab; LS.set('ortTab', ui.ortTab); renderOrte();
 });
 // Einmalig: Essens-Tipps bekommen die Kategorie Essen (beide iPhones setzen denselben Wert)
-const ESSEN_TIPS = ['ee3f0eae-0f29-5d21-ad36-d35fefbe93af', '738c09dd-291e-5c06-baac-1f78c134882a', 'e3ae9744-209c-50f4-9160-4f726b75ee30'];
+const ESSEN_TIPS = ['ee3f0eae-0f29-5d21-ad36-d35fefbe93af', '738c09dd-291e-5c06-baac-1f78c134882a', 'e3ae9744-209c-50f4-9160-4f726b75ee30', '3d7adef5-89ef-5fdc-81cd-74e8e7cc4c97', '2150ab3d-9c43-500e-b223-0b8e19ba5d6a', '3a67411f-500f-502e-bbd7-270a50ee8604'];
 // Ruth empfiehlt auch Orte, die Helle schon genannt hat: dort nur den Kommentar ergänzen (einmalig, ohne Doppel)
 const RUTH_AUCH = {
   '65c1e04c-99bd-54ca-aa50-62477cc1bce5': 'Auch Ruth empfiehlt den Forgotten Highway.',

@@ -64,3 +64,4 @@ Wer den Link hat, kann die Liste lesen und ändern. Namen stehen nur in der Date
 Live-Abgleich: Nach einer Änderung schickt die App ein Signal über Supabase Realtime (Broadcast), das andere iPhone lädt dann neu. Zusätzlich gleicht sie alle 20 Sekunden und beim Öffnen ab.
 
 Inhaltskarte für Änderungen: [KARTE.md](KARTE.md)
+- Weitere Tipps von Ruth (ab 1017): Pluto Eatery, McLaren-Falls-Glühwürmchen, Toi Tauranga Art Gallery, Gather Cafe Papamoa, The Secret Garden Waihi Beach, Arkwrights Antiques Paeroa. Über „Tipps übernehmen“, Cafés als Kategorie Essen.
