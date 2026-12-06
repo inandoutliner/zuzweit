@@ -1,24 +1,24 @@
 # Inhaltskarte
 
-Automatisch erzeugt mit `werkstatt/werkzeuge/karte.py`. Stand: d7082e7, 2026-11-27: Zu zweit 1006 wiederhergestellt (1007 zurückgenommen)
+Automatisch erzeugt mit `werkstatt/werkzeuge/karte.py`. Stand: bee6897, 2026-12-01: Zu zweit 1017: weitere Tipps von Ruth (Tauranga, Waihi Beach, Paeroa)
 
 Vorgehen: Abschnitt hier finden → `grep -n "<Titel>" index.html` → nur diesen Bereich lesen.
 
-## `index.html` – Zu zweit 1008
-1263 Zeilen, 81 KB.
+## `index.html` – Zu zweit 1018
+1556 Zeilen, 115 KB.
 
 **Bedien-Bereiche (HTML)**
 
-- 274: `<section>` welcome – Willkommen
-- 319: `<section>` karte – Karte
-- 344: `<nav>` events – Anlässe
-- 346: `<section>` hero – Aktueller Anlass
-- 384: `<dialog>` dItem – Aufgabe bearbeiten
-- 398: `<dialog>` dEv – Anlass
-- 411: `<dialog>` dSet – Einstellungen
-- 441: `<dialog>` dOrt – Ort
-- 455: `<dialog>` dShare – Link teilen
-- 711: `<section>` ${label}
+- 305: `<section>` welcome – Willkommen
+- 350: `<section>` karte – Karte
+- 382: `<nav>` events – Anlässe
+- 384: `<section>` hero – Aktueller Anlass
+- 422: `<dialog>` dItem – Aufgabe bearbeiten
+- 436: `<dialog>` dEv – Anlass
+- 449: `<dialog>` dSet – Einstellungen
+- 479: `<dialog>` dOrt – Ort
+- 495: `<dialog>` dShare – Link teilen
+- 751: `<section>` ${label}
 
 **Abschnitte im Code** (Suchbegriff = Titel)
 
@@ -35,19 +35,20 @@ Vorgehen: Abschnitt hier finden → `grep -n "<Titel>" index.html` → nur diese
 | 186–199 | Blätter (Dialoge von unten) |  |
 | 199–216 | Willkommen |  |
 | 216–224 | Ansicht wechseln: Liste / Karte |  |
-| 224–469 | Karte |  |
-| 469–491 | Grundlagen | $, esc, uid, nowIso, makeCode, sha |
-| 491–512 | Datum | todayStr, dayDiff, fmtDate, fmtStamp, countText |
-| 512–545 | Zustand | other, nameOf, initial, saveLocal, liveEvents, liveTasks, evById, tasksOf, sortedEvents, nextEvent, ensureCur |
-| 545–570 | lokale Änderungen | putTask, putEvent, addTasks |
-| 570–582 | Server (Supabase-Funktionen) | rpc |
-| 582–632 | Abgleich | pendingCount, syncSoon, sync, applyServer, setStatus |
-| 632–649 | Live-Signal: „ich habe etwas geändert“ (Supabase Realtime Broadcast) | loadRealtime, ping |
-| 649–741 | Zeichnen | avatar, whoLabel, isNew, render, renderEvents, renderHero, renderList, row, renderComposer, cycle |
-| 741–810 | Bedienung | stampOn, grow, toast |
-| 810–847 | Blatt: Aufgabe | segHtml, bindSeg, segVal, openItem |
-| 847–873 | Blatt: Anlass | openEvent |
-| 873–910 | Blatt: Einstellungen | shareLink, shareTo, copy |
-| 910–976 | Start: Link lesen, anlegen, beitreten | parseLink, keepHash, openList, start, askWho |
-| 976–1107 | Karte: Orte mit Kommentar | liveOrte, ortById, isNewOrt, gmapsUrl, mapsUrl, coord, putOrt, setView, renderTabs, loadLeaflet, initMap, pinIcon … +5 |
-| 1107–1263 | Eingang aus Google Maps | parseGoogle, inNZ, importShared, renderOrte, openOrt, markSeen |
+| 224–509 | Karte |  |
+| 509–531 | Grundlagen | $, esc, uid, nowIso, makeCode, sha |
+| 531–552 | Datum | todayStr, dayDiff, fmtDate, fmtStamp, countText |
+| 552–585 | Zustand | other, nameOf, initial, saveLocal, liveEvents, liveTasks, evById, tasksOf, sortedEvents, nextEvent, ensureCur |
+| 585–610 | lokale Änderungen | putTask, putEvent, addTasks |
+| 610–622 | Server (Supabase-Funktionen) | rpc |
+| 622–672 | Abgleich | pendingCount, syncSoon, sync, applyServer, setStatus |
+| 672–689 | Live-Signal: „ich habe etwas geändert“ (Supabase Realtime Broadcast) | loadRealtime, ping |
+| 689–781 | Zeichnen | avatar, whoLabel, isNew, render, renderEvents, renderHero, renderList, row, renderComposer, cycle |
+| 781–850 | Bedienung | stampOn, grow, toast |
+| 850–887 | Blatt: Aufgabe | segHtml, bindSeg, segVal, openItem |
+| 887–913 | Blatt: Anlass | openEvent |
+| 913–950 | Blatt: Einstellungen | shareLink, shareTo, copy |
+| 950–1017 | Start: Link lesen, anlegen, beitreten | parseLink, keepHash, openList, start, askWho |
+| 1017–1096 | Karte: Orte mit Kommentar | liveOrte, ortById, isNewOrt, gmapsUrl, mapsUrl, coord, putOrt, setView, renderTabs, loadLeaflet, initMap, pinIcon … +2 |
+| 1096–1391 | Tipps von Freunden und empfohlene Routen | tipBy, cap, recBy, catOf, groupOf, whoKey, tabFilter, ortVisible, renderOrtTabs, renderTipFilter, migrateRuth, migrateEssen … +8 |
+| 1391–1556 | Eingang aus Google Maps | parseGoogle, inNZ, importShared, renderOrte, openOrt, markSeen |

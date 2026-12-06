@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1017</title>
+<title>Zu zweit 1018</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -281,6 +281,13 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
 .sw.g-essen { background: var(--g-essen); }
 .otabs { margin: 4px 0 10px; }
 .otabs small { font: 500 11px/1 var(--mono); opacity: .7; }
+.tipfilter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 10px; }
+.tipfilter[hidden] { display: none; }
+.tipfilter .tflabel { font: 700 11px/1 var(--sans); text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-right: 2px; }
+.tipfilter button { min-height: 40px; padding: 0 10px; border: 1.5px solid var(--rule); background: var(--paper); color: var(--fg); font: 700 12px/1 var(--sans); display: inline-flex; align-items: center; gap: 2px; }
+.tipfilter button small { font: 500 11px/1 var(--mono); opacity: .7; margin-left: 3px; }
+.tipfilter button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; border-style: dashed; }
+.tipfilter .tfall { border-style: dashed; background: transparent; }
 .pin.g-tip { background: var(--g-tip); color: #101010; }
 .pin.g-opshop span { font-size: 10px; letter-spacing: -.02em; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #101010; vertical-align: -1px; margin-right: 5px; }
@@ -355,6 +362,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p class="maphint">Auf die Karte tippen oder suchen, um einen Ort zu merken.</p>
     <div class="places">
       <div class="tabs otabs" id="ortTabs" role="group" aria-label="Orte filtern"></div>
+      <div class="tipfilter" id="tipFilter" role="group" aria-label="Tipps je Person ein- und ausblenden" hidden></div>
       <div class="gh"><h2>Orte</h2><span id="orteN"></span></div>
       <ul id="orte" class="items"></ul>
     </div>
@@ -463,7 +471,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1017</p>
+    <p class="hint">Zu zweit 1018</p>
   </form>
 </dialog>
 
@@ -1181,11 +1189,36 @@ function groupOf(o) {
 // Reiter unter der Karte: filtern Karte und Ortsliste (ab 1013)
 const ORT_TABS = [['alle', 'Liste', () => true], ['tipps', 'Tipps', (o) => !!recBy(o)], ['essen', 'Essen', (o) => catOf(o) === 'essen'], ['shops', 'Shops', (o) => catOf(o) === 'opshop']];
 ui.ortTab = LS.get('ortTab', 'alle'); if (!ORT_TABS.some(([k]) => k === ui.ortTab)) ui.ortTab = 'alle';
-const ortVisible = (o) => ORT_TABS.find(([k]) => k === ui.ortTab)[2](o);
+// Tipps je Person ein- und ausblenden (ab 1018), gilt in allen Reitern, jedes iPhone merkt sich die Auswahl
+const TIP_WHO = [['helle', 'Helle'], ['mark', 'Mark'], ['ruth', 'Ruth'], ['andere', 'Andere']];
+const whoKey = (o) => { const w = (recBy(o) || '').toLowerCase(); return !w ? null : (['helle', 'mark', 'ruth'].includes(w) ? w : 'andere'); };
+ui.tipAus = new Set(LS.get('tipAus', []));
+const tabFilter = () => ORT_TABS.find(([k]) => k === ui.ortTab)[2];
+const ortVisible = (o) => tabFilter()(o) && !ui.tipAus.has(whoKey(o));
 function renderOrtTabs() {
   const all = liveOrte();
   $('#ortTabs').innerHTML = ORT_TABS.map(([k, l, f]) => `<button type="button" data-otab="${k}" aria-pressed="${ui.ortTab === k}">${l} <small>${all.filter(f).length}</small></button>`).join('');
+  renderTipFilter(all);
 }
+function renderTipFilter(all) {
+  const inTab = all.filter(tabFilter());
+  const who = TIP_WHO.map(([k, l]) => [k, l, inTab.filter((o) => whoKey(o) === k).length]).filter(([, , n]) => n);
+  const el = $('#tipFilter'); el.hidden = !who.length;
+  const allOff = who.every(([k]) => ui.tipAus.has(k));
+  el.innerHTML = '<span class="tflabel">Tipps von</span>'
+    + who.map(([k, l, n]) => `<button type="button" data-tip="${k}" aria-pressed="${!ui.tipAus.has(k)}"><span class="sw g-${k === 'andere' ? 'tip' : k}"></span>${l} <small>${n}</small></button>`).join('')
+    + (who.length > 1 ? `<button type="button" class="tfall" data-tip="*">${allOff ? 'Alle an' : 'Alle aus'}</button>` : '');
+}
+$('#tipFilter').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tip]'); if (!b) return;
+  const k = b.dataset.tip;
+  if (k === '*') {
+    const keys = TIP_WHO.map(([x]) => x);
+    const allOff = keys.filter((x) => liveOrte().filter(tabFilter()).some((o) => whoKey(o) === x)).every((x) => ui.tipAus.has(x));
+    keys.forEach((x) => allOff ? ui.tipAus.delete(x) : ui.tipAus.add(x));
+  } else if (ui.tipAus.has(k)) ui.tipAus.delete(k); else ui.tipAus.add(k);
+  LS.set('tipAus', [...ui.tipAus]); renderOrte();
+});
 $('#ortTabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-otab]'); if (!b) return;
   ui.ortTab = b.dataset.otab; LS.set('ortTab', ui.ortTab); renderOrte();
