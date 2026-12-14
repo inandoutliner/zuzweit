@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1019</title>
+<title>Zu zweit 1020</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -214,7 +214,7 @@ dialog.sheet[open] { animation: up .32s var(--ease); }
 .toast button { flex: 0 0 auto; min-height: 40px; border: 0; background: var(--butter); color: var(--stamp-ink); padding: 0 12px; font: 800 11px/1 var(--sans); text-transform: uppercase; letter-spacing: .04em; }
 
 /* ---------- Ansicht wechseln: Liste / Karte ---------- */
-body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: none !important; }
+body:not([data-view="liste"]) .v-liste, body:not([data-view="karte"]) .v-karte, body:not([data-view="einkauf"]) .v-einkauf { display: none !important; }
 .tabs { display: flex; gap: 6px; margin-top: 8px; }
 .tabs button { flex: 1; position: relative; min-height: 40px; border: 1.5px solid var(--rule); background: var(--paper); font: 800 13px/1 var(--sans); text-transform: uppercase; letter-spacing: .02em; }
 .tabs button::after { content: ""; position: absolute; inset: -3px 0; }
@@ -279,7 +279,8 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
 .pin.g-ruth { background: var(--g-ruth); color: #fff; }
 .sw.g-ruth { background: var(--g-ruth); }
 .sw.g-essen { background: var(--g-essen); }
-.otabs { margin: 4px 0 10px; }
+.otabs { margin: 4px 0 10px; flex-wrap: wrap; }
+.otabs button { flex: 1 1 auto; padding: 0 6px; white-space: nowrap; }
 .otabs small { font: 500 11px/1 var(--mono); opacity: .7; }
 .tipfilter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 10px; }
 .tipfilter[hidden] { display: none; }
@@ -295,6 +296,24 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
 .legend { font: 600 12px/1 var(--sans); color: var(--fg); margin-right: 8px; white-space: nowrap; }
 .check { display: flex; gap: 12px; align-items: center; min-height: 44px; font: 700 13px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .03em; }
 .check input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; }
+/* Been here (ab 1020) */
+.beenbox { display: grid; gap: 8px; margin: 0 0 12px; }
+.beenbox .btn { gap: 8px; }
+.beenbox .hint { font-size: 13px; }
+.oBeen { display: grid; gap: 16px; padding: 12px; background: var(--paper); border-left: 4px solid var(--butter); }
+.near { display: grid; gap: 8px; padding: 10px 12px; background: var(--butter); color: var(--stamp-ink); }
+.near p { margin: 0; font: 600 14px/1.3 var(--sans); }
+.near .btn { border-color: var(--stamp-ink); background: #fff; color: var(--stamp-ink); min-height: 40px; }
+.item .note.cool, .leaflet-popup-content p.cool { color: var(--fg); }
+.cool i { font: italic 400 1.15em/1 var(--serif); }
+
+/* ---------- New World: Einkaufsliste (ab 1020) ---------- */
+.shopbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px 0; }
+.shopbar .seg button { min-height: 36px; border-width: 0; font-size: 11px; }
+.item .cat { font: 500 11.5px/1.2 var(--mono); color: var(--muted); }
+.shopwho { display: grid; place-items: center; width: 44px; margin-right: -6px; }
+.shopwho .av { width: 26px; height: 26px; font-size: 10.5px; }
+.clearbtn { margin: 10px 0 4px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .stamp { display: none; } }
 </style>
@@ -343,6 +362,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <div class="wrap tabs" id="tabs" role="group" aria-label="Ansicht">
       <button type="button" data-view="liste" aria-pressed="true">Liste</button>
       <button type="button" data-view="karte" aria-pressed="false">Karte</button>
+      <button type="button" data-view="einkauf" aria-pressed="false">New World</button>
     </div>
   </header>
 
@@ -362,6 +382,10 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p class="maphint">Auf die Karte tippen oder suchen, um einen Ort zu merken.</p>
     <div class="places">
       <div class="tabs otabs" id="ortTabs" role="group" aria-label="Orte filtern"></div>
+      <div class="beenbox" id="beenBox" hidden>
+        <button id="beenHere" class="btn pink wide" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Ich bin hier · eintragen</button>
+        <p class="hint">Nimmt den Standort des iPhones. Nachtragen: auf die Karte tippen oder oben suchen, dann „Waren wir schon“.</p>
+      </div>
       <div class="tipfilter" id="tipFilter" role="group" aria-label="Tipps je Person ein- und ausblenden" hidden></div>
       <div class="gh"><h2>Orte</h2><span id="orteN"></span></div>
       <ul id="orte" class="items"></ul>
@@ -372,6 +396,21 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <button id="foodImport" class="btn pink wide tipimp" type="button" hidden>Foodie-Spots übernehmen</button>
     <div class="mapend"></div>
   </section>
+
+  <!-- ===== New World: gemeinsame Einkaufsliste ===== -->
+  <div id="einkauf" class="wrap v-einkauf">
+    <section class="hero" aria-label="Einkaufsliste">
+      <p class="eyebrow">Einkaufsliste</p>
+      <h1 class="mega">New World</h1>
+      <div id="shopTag" class="tag" aria-hidden="true"></div>
+      <div class="when"><span id="shopCount" class="count"></span></div>
+    </section>
+    <div class="shopbar"><div id="shopSort" class="seg" role="group" aria-label="Sortierung">
+      <button type="button" data-sort="liste" aria-pressed="true">Wie eingetragen</button>
+      <button type="button" data-sort="bereich" aria-pressed="false">Nach Bereich</button>
+    </div></div>
+    <main id="shopList" aria-label="Einkaufsliste"></main>
+  </div>
 
   <div class="wrap v-liste">
     <div id="tip" class="tip" hidden>
@@ -411,6 +450,16 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
         <label for="cText" class="sr">Neue Aufgabe</label>
         <textarea id="cText" rows="1" enterkeyhint="send" placeholder="Was steht an?"></textarea>
         <button class="addbtn" type="submit" aria-label="Hinzufügen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+    </div>
+  </form>
+
+  <form id="shopComposer" class="composer v-einkauf" autocomplete="off">
+    <div class="wrap">
+      <div class="row2" style="margin-top:0">
+        <label for="shopText" class="sr">Neuer Eintrag für die Einkaufsliste</label>
+        <textarea id="shopText" rows="1" enterkeyhint="send" placeholder="Was brauchen wir?"></textarea>
+        <button class="addbtn" type="submit" aria-label="Auf die Liste"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
     </div>
   </form>
@@ -471,7 +520,7 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1019</p>
+    <p class="hint">Zu zweit 1020</p>
   </form>
 </dialog>
 
@@ -480,14 +529,30 @@ body[data-view="karte"] .v-liste, body[data-view="liste"] .v-karte { display: no
   <form method="dialog" id="fOrt">
     <div class="sh"><h2 id="oHead">Ort</h2><button class="x" value="cancel" formnovalidate aria-label="Schließen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="field"><label for="oName">Name</label><input id="oName" required maxlength="120"></div>
+    <div id="oNear" class="near" hidden></div>
+    <label class="check" id="oDoneWrap"><input type="checkbox" id="oDone"> Waren wir schon · Been here</label>
+    <div id="oBeen" class="oBeen" hidden>
+      <div class="field"><label for="oWhen">Wann</label><input id="oWhen" type="date"></div>
+      <div class="field"><label for="oCool">Was war hier cool?</label><textarea id="oCool" maxlength="1000" rows="3" placeholder="Bester Flat White, Robben am Strand, …"></textarea></div>
+    </div>
     <div class="field"><label for="oNote">Kommentar</label><textarea id="oNote" maxlength="1000" rows="3" placeholder="Warum hierhin? Was beachten?"></textarea></div>
     <div class="field"><label for="oRec">Empfohlen von</label><input id="oRec" maxlength="40" list="oRecList" autocomplete="off" placeholder="z. B. Mark, Helle (leer = eigener Ort)"><datalist id="oRecList"></datalist></div>
     <div class="field"><label for="oCat">Kategorie</label><select id="oCat"></select></div>
-    <label class="check" id="oDoneWrap"><input type="checkbox" id="oDone"> Waren wir schon</label>
     <p id="oMeta" class="hint"></p>
     <div class="btns"><a class="btn" id="oGmaps">In Google Maps ansehen</a><a class="btn" id="oMaps" target="_blank" rel="noopener">Apple Karten</a></div>
     <button class="btn primary wide" value="save">Speichern</button>
     <button class="link danger" type="button" id="oDel">Ort löschen</button>
+  </form>
+</dialog>
+
+<!-- ===== Blatt: Eintrag auf der Einkaufsliste ===== -->
+<dialog id="dShop" class="sheet" aria-label="Eintrag">
+  <form method="dialog" id="fShop">
+    <div class="sh"><h2>Eintrag</h2><button class="x" value="cancel" formnovalidate aria-label="Schließen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="field"><label for="shItem">Was</label><input id="shItem" required maxlength="200"></div>
+    <p id="shMeta" class="hint"></p>
+    <button class="btn primary wide" value="save">Speichern</button>
+    <button class="link danger" type="button" id="shDel">Von der Liste nehmen</button>
   </form>
 </dialog>
 
@@ -514,6 +579,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx
 const nowIso = () => new Date().toISOString();
 const GROUPS = [['erledigen', 'Erledigen'], ['besorgen', 'Besorgen'], ['einpacken', 'Einpacken']];
 const SOMEDAY = 'irgendwann';
+const SHOP = 'einkauf'; // Einträge der Einkaufsliste sind Aufgaben mit dieser Gruppe, ohne Anlass (keine eigene Tabelle nötig)
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('zz.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('zz.' + k, JSON.stringify(v)); } catch {} },
@@ -560,7 +626,7 @@ const nameOf = (p) => (S.namen && S.namen[p]) || (p === 'a' ? 'Person 1' : 'Pers
 const initial = (p) => (nameOf(p).trim()[0] || '?').toUpperCase();
 function saveLocal() { LS.set('cache', S); LS.set('out', OUT); }
 function liveEvents() { return S.anlaesse.filter((a) => !a.geloescht); }
-function liveTasks() { return S.aufgaben.filter((t) => !t.geloescht); }
+function liveTasks() { return S.aufgaben.filter((t) => !t.geloescht && t.gruppe !== SHOP); }
 function evById(id) { return S.anlaesse.find((a) => a.id === id); }
 function tasksOf(evId) { return liveTasks().filter((t) => (evId === SOMEDAY ? !t.anlass || !evById(t.anlass) || evById(t.anlass).geloescht : t.anlass === evId)); }
 function sortedEvents() {
@@ -698,7 +764,7 @@ const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 
 function render() {
   if (!code) return;
   ensureCur();
-  renderEvents(); renderHero(); renderList(); renderComposer(); renderTabs(); renderOrte(); setStatus();
+  renderEvents(); renderHero(); renderList(); renderComposer(); renderTabs(); renderOrte(); renderShop(); setStatus();
 }
 function renderEvents() {
   const { up, past } = sortedEvents();
@@ -1014,6 +1080,127 @@ $('#joinForm').addEventListener('submit', async (e) => {
   await openList(p.code, p.ich);
 });
 
+/* ===== New World: gemeinsame Einkaufsliste (ab 1020) ===== */
+// Bereiche in der Reihenfolge eines Ladenrundgangs. Zuordnung automatisch über Stichwörter (Deutsch und Englisch).
+// Wortteile passen überall („milch“ in „Hafermilch“); ^ = nur am Wortanfang, $ = nur am Wortende, + verbindet zwei Wörter.
+// Geprüft wird in der Reihenfolge von BEREICH_TEST, damit z. B. „Zahnpasta“ nicht bei Nudeln landet.
+const BEREICHE = [
+  ['obst', 'Obst & Gemüse', 'apfel äpfel apple banane banana birne ^pear orange mandarin zitrone lemon limette ^lime kiwi beere berr traube grape melone melon mango avocado ananas pineapple pfirsich peach nektarin pflaume ^plum kirsch cherr tomate tomato gurke cucumber salat lettuce spinat spinach rucola rocket karotte möhre carrot kartoffel potato kumara zwiebel onion knoblauch garlic paprika capsicum zucchini courgette brokkoli broccoli blumenkohl cauliflower ^kohl cabbage pilz champignon mushroom kürbis pumpkin ^mais ^corn bohne ^bean erbse ^peas$ ^pea$ ingwer ginger kräuter basilikum basil petersilie parsley koriander coriander ^herb sellerie celery lauch leek aubergine eggplant obst fruit gemüse ^veg'],
+  ['brot', 'Brot & Backwaren', 'brot bread brötchen ^roll toast bagel croissant ^wrap tortilla ^pita naan kuchen ^cake muffin scone ^bun'],
+  ['fleisch', 'Fleisch & Fisch', 'fleisch meat ^hack mince ^rind beef steak schwein pork ^lamm ^lamb hähnchen hühn chicken ^pute turkey wurst würst sausage snarler salami schinken ^ham$ bacon ^speck fisch fish lachs salmon thunfisch tuna garnele prawn shrimp muschel mussel burger patties'],
+  ['kuehl', 'Kühlregal', 'milch milk joghurt yoghurt yogurt quark käse cheese butter sahne cream schmand eier ^ei$ ^eggs?$ margarine hummus ^dip$ tofu feta mozzarella halloumi parmesan'],
+  ['vorrat', 'Vorrat', 'mehl flour zucker sugar ^reis rice nudel noodle pasta spaghetti penne ^öl$ olivenöl ^oil olive+oil essig vinegar ^salz ^salt pfeffer gewürz spice dose konserve ^tin$ tinned canned baked+beans tomatenmark passata sauce soße ketchup mayo senf mustard honig honey marmelade ^jam$ peanut+butter erdnussbutter nutella vegemite marmite brühe ^stock linsen lentil kichererbse chickpea haferflocken ^oats porridge müsli muesli cornflakes cereal weetbix weet-bix couscous backpulver hefe yeast'],
+  ['snacks', 'Snacks & Süßes', 'chips crisps schoko chocolate keks biscuit cookie nüsse ^nuts peanuts cracker popcorn gummi lollies süßigkeit riegel muesli+bar snack'],
+  ['getraenke', 'Getränke', 'wasser$ mineralwasser sprudel ^water$ saft juice cola coke limo lemonade sprite fanta bier ^beer ^wein$ weißwein rotwein ^wine sekt prosecco bubbles cider kaffee coffee ^tee$ ^tea$ teebeutel kakao milo getränk drink soda tonic kombucha'],
+  ['tk', 'Tiefkühl', 'tiefkühl ^tk$ frozen gefroren ^eis$ eiscreme eiswürfel ice+cream ^ice$ icecream ice+block pizza pommes ^fries'],
+  ['drogerie', 'Drogerie & Haushalt', 'klopapier toilet küchenrolle paper+towel spülmittel dishwash spülmaschine waschmittel laundry seife soap shampoo duschgel body+wash zahnpasta toothpaste zahnbürste ^deo sonnencreme sunscreen sunblock windel nappies nappy feuchttücher wipes taschentücher tissue müllbeutel rubbish+bag bin+bag alufolie ^foil frischhaltefolie glad+wrap batterie batteries ^battery grillkohle charcoal anzünder insekt mozzie repellent pflaster plaster tampon binden rasier razor lotion schwamm sponge putzmittel reiniger cleaner'],
+  ['sonst', 'Sonstiges', ''],
+];
+const BEREICH_TEST = ['drogerie', 'tk', 'snacks', 'getraenke', 'vorrat', 'fleisch', 'kuehl', 'brot', 'obst'];
+const BEREICH_RE = Object.fromEntries(BEREICHE.filter(([, , w]) => w).map(([k, , w]) => {
+  const words = w.split(' ').map((x) => x.replace(/\+/g, ' ')); // „ice+cream“ = Begriff aus zwei Wörtern
+  const alt = words.map((x) => { const a = x.startsWith('^'), z = x.endsWith('$'); x = x.replace(/^\^|\$$/g, '');
+    return (a ? '(?:^|[^\\p{L}])' : '') + x + (z ? '(?![\\p{L}])' : ''); });
+  return [k, new RegExp(alt.join('|'), 'iu')];
+}));
+function bereichOf(text) { const t = String(text || ''); return BEREICH_TEST.find((k) => BEREICH_RE[k].test(t)) || 'sonst'; }
+const liveShop = () => S.aufgaben.filter((t) => !t.geloescht && t.gruppe === SHOP);
+ui.shopSort = LS.get('shopSort', 'liste');
+function shopRow(t) {
+  const meta = [];
+  if (isNew(t)) meta.push(`<span class="new">neu von ${esc(nameOf(t.von))}</span>`);
+  if (t.erledigt_am) meta.push(esc((t.erledigt_von ? nameOf(t.erledigt_von) : '') + ' · ' + fmtStamp(t.erledigt_am)));
+  return `<li class="item${t.erledigt_am ? ' done' : ''}" data-id="${esc(t.id)}">
+    <button type="button" class="tick" data-tick aria-label="${t.erledigt_am ? 'Wieder auf die Liste' : 'Im Wagen'}: ${esc(t.text)}" aria-pressed="${!!t.erledigt_am}"><span>${CHECK}</span></button>
+    <button type="button" class="txt" data-open><span class="t">${esc(t.text)}</span>${meta.length ? `<span class="m">${meta.join('')}</span>` : ''}</button>
+    <span class="shopwho" title="eingetragen von ${esc(nameOf(t.von || me))}">${avatar(t.von || me)}</span>
+  </li>`;
+}
+function renderShop() {
+  const all = liveShop();
+  const open = all.filter((t) => !t.erledigt_am).sort((a, b) => (a.sort - b.sort) || (a.erstellt < b.erstellt ? -1 : 1));
+  const done = all.filter((t) => t.erledigt_am).sort((a, b) => (a.erledigt_am < b.erledigt_am ? 1 : -1));
+  $('#shopCount').textContent = open.length ? open.length + ' ' + (open.length === 1 ? 'Sache' : 'Sachen') + ' fehlen' : 'nichts offen';
+  const tag = $('#shopTag'); tag.hidden = !open.length; tag.innerHTML = `<big>${open.length}</big>offen`;
+  for (const b of $('#shopSort').children) b.setAttribute('aria-pressed', b.dataset.sort === ui.shopSort);
+  let h = '';
+  if (open.length && ui.shopSort === 'bereich') {
+    for (const [k, label] of BEREICHE) {
+      const items = open.filter((t) => bereichOf(t.text) === k); if (!items.length) continue;
+      h += `<section class="group" aria-label="${esc(label)}"><div class="gh"><h2>${esc(label)}</h2><span>${items.length}</span></div><ul class="items">${items.map(shopRow).join('')}</ul></section>`;
+    }
+  } else if (open.length) h += `<section class="group" aria-label="Fehlt noch"><ul class="items">${open.map(shopRow).join('')}</ul></section>`;
+  else h += `<div class="empty"><p>${all.length ? 'Alles im Wagen. Ab zur Kasse.' : 'Die Liste ist leer.'}</p><small>Unten eintragen, was fehlt. Mehrere Zeilen einfügen gibt mehrere Einträge.</small></div>`;
+  if (done.length) h += `<details class="donebox" id="shopDone"${ui.shopDoneOpen ? ' open' : ''}><summary>Im Wagen · ${done.length}</summary><ul class="items">${done.map(shopRow).join('')}</ul><button type="button" class="link danger clearbtn" data-clear>Gekaufte von der Liste nehmen</button></details>`;
+  $('#shopList').innerHTML = h;
+  const db = $('#shopDone'); if (db) db.addEventListener('toggle', () => { ui.shopDoneOpen = db.open; });
+}
+$('#shopSort').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; ui.shopSort = b.dataset.sort; LS.set('shopSort', ui.shopSort); renderShop(); });
+$('#shopList').addEventListener('click', (e) => {
+  if (e.target.closest('[data-clear]')) {
+    const done = liveShop().filter((t) => t.erledigt_am); const ts = nowIso();
+    for (const t of done) { t.geloescht = true; t.geaendert = ts; OUT.aufgaben[t.id] = { ...t }; }
+    saveLocal(); render(); syncSoon();
+    return toast(done.length + ' von der Liste genommen', () => { for (const t of done) putTask({ ...t, geloescht: false }); });
+  }
+  const li = e.target.closest('.item'); if (!li) return;
+  const t = S.aufgaben.find((x) => x.id === li.dataset.id); if (!t) return;
+  if (e.target.closest('[data-tick]')) {
+    const before = { ...t };
+    if (t.erledigt_am) { t.erledigt_am = null; t.erledigt_von = null; putTask(t); }
+    else {
+      t.erledigt_am = nowIso(); t.erledigt_von = me;
+      li.classList.add('done');
+      setTimeout(() => putTask(t), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350);
+      toast('Im Wagen: ' + t.text, () => putTask({ ...before }));
+    }
+  } else if (e.target.closest('[data-open]')) openShop(t);
+});
+const shopText = $('#shopText');
+function growShop() { shopText.style.height = 'auto'; shopText.style.height = Math.min(shopText.scrollHeight + 3, 128) + 'px'; }
+shopText.addEventListener('input', growShop);
+shopText.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#shopComposer').requestSubmit(); } });
+$('#shopComposer').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const lines = shopText.value.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•–]|\[\s?[xX ]?\s?\]|\d+[.)])\s*/, '').trim()).filter(Boolean).map((l) => l.slice(0, 200));
+  if (!lines.length) return;
+  const all = liveShop(); const key = (x) => x.toLowerCase().replace(/\s+/g, ' ').trim();
+  const base = Date.now(); let added = 0; const dup = [];
+  lines.forEach((text, i) => {
+    const old = all.find((t) => key(t.text) === key(text));
+    if (old && !old.erledigt_am) { dup.push(text); return; }
+    if (old) { old.erledigt_am = null; old.erledigt_von = null; old.sort = base + i; old.geaendert = nowIso(); OUT.aufgaben[old.id] = { ...old }; added++; return; } // gekauft → wieder auf die Liste
+    const t = { id: uid(), anlass: null, text, gruppe: SHOP, wer: 'wir', von: me, erstellt: nowIso(), erledigt_von: null, erledigt_am: null, geloescht: false, sort: base + i, geaendert: nowIso() };
+    S.aufgaben.push(t); OUT.aufgaben[t.id] = { ...t }; added++;
+  });
+  if (added) { saveLocal(); render(); syncSoon(); }
+  shopText.value = ''; growShop(); shopText.focus();
+  if (dup.length) toast(dup.length === 1 ? '„' + dup[0] + '“ steht schon drauf' : dup.length + ' standen schon drauf');
+  else if (added > 1) toast(added + ' Einträge auf der Liste');
+});
+let editingShop = null;
+function openShop(t) {
+  editingShop = t.id;
+  $('#shItem').value = t.text;
+  const m = ['Eingetragen von ' + nameOf(t.von || me) + ', ' + fmtStamp(t.erstellt), 'Bereich: ' + BEREICHE.find(([k]) => k === bereichOf(t.text))[1]];
+  if (t.erledigt_am) m.push('im Wagen bei ' + nameOf(t.erledigt_von || me) + ', ' + fmtStamp(t.erledigt_am));
+  $('#shMeta').textContent = m.join(' · ') + '.';
+  $('#dShop').showModal();
+}
+$('#fShop').addEventListener('submit', (e) => {
+  if (e.submitter && e.submitter.value !== 'save') return;
+  const t = S.aufgaben.find((x) => x.id === editingShop); if (!t) return;
+  const text = $('#shItem').value.trim(); if (!text) { e.preventDefault(); return; }
+  t.text = text; putTask(t);
+});
+$('#shDel').addEventListener('click', () => {
+  const t = S.aufgaben.find((x) => x.id === editingShop); if (!t) return;
+  $('#dShop').close();
+  const before = { ...t };
+  t.geloescht = true; putTask(t);
+  toast('Von der Liste: ' + t.text, () => putTask({ ...before, geloescht: false }));
+});
+
 /* ===== Karte: Orte mit Kommentar ===== */
 const NZ = [[-47.4, 166.3], [-34.3, 178.7]];
 let map = null, markers = new Map(), temp = null, tempName = '', leafletLoading = null;
@@ -1035,16 +1222,18 @@ function putOrt(o) {
 }
 
 function setView(v) {
-  ui.view = v === 'karte' ? 'karte' : 'liste'; LS.set('view', ui.view);
+  ui.view = ['karte', 'einkauf'].includes(v) ? v : 'liste'; LS.set('view', ui.view);
   document.body.dataset.view = ui.view;
   renderTabs();
   if (ui.view === 'karte') initMap();
 }
 function renderTabs() {
   const n = liveOrte().filter(isNewOrt).length;
+  const ns = liveShop().filter(isNew).length;
   for (const b of $('#tabs').children) {
     b.setAttribute('aria-pressed', b.dataset.view === ui.view);
     if (b.dataset.view === 'karte') b.innerHTML = 'Karte' + (n ? `<span class="newdot" aria-label="${n} neue Orte"></span>` : '');
+    if (b.dataset.view === 'einkauf') b.innerHTML = 'New World' + (ns ? `<span class="newdot" aria-label="${ns} neu auf der Einkaufsliste"></span>` : '');
   }
 }
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-view]'); if (b) { setView(b.dataset.view); window.scrollTo({ top: 0 }); } });
@@ -1075,8 +1264,8 @@ async function initMap() {
 function pinIcon(cls, label) { return L.divIcon({ className: '', html: `<div class="pin ${cls}"><span>${esc(label)}</span></div>`, iconSize: [32, 32], iconAnchor: [16, 40], popupAnchor: [0, -38] }); }
 function popupHtml(o) {
   const meta = [(o.von ? nameOf(o.von) : '') + ' · ' + fmtStamp(o.erstellt)];
-  if (o.besucht_am) meta.push('dort gewesen ' + fmtStamp(o.besucht_am));
-  return `<b>${esc(o.name)}</b>${o.notiz ? `<p>${esc(o.notiz)}</p>` : ''}<span class="pm">${esc(meta.join(' · '))}</span>
+  if (o.besucht_am) meta.push('dort gewesen ' + fmtDay(o.besucht_am));
+  return `<b>${esc(o.name)}</b>${o.besucht_am && o.cool ? `<p class="cool"><i>Cool:</i> ${esc(o.cool)}</p>` : ''}${o.notiz ? `<p>${esc(o.notiz)}</p>` : ''}<span class="pm">${esc(meta.join(' · '))}</span>
     <div class="pb"><button type="button" data-ort-edit="${esc(o.id)}">Bearbeiten</button><a href="${esc(gmapsUrl(o))}">Google Maps</a></div>`;
 }
 function updateMarkers() {
@@ -1087,7 +1276,7 @@ function updateMarkers() {
     const g = groupOf(o);
     const cls = o.besucht_am ? 'done' : g ? 'g-' + g.key : (o.von === me ? 'me' : 'other');
     const label = o.besucht_am ? '✓' : g ? g.label : initial(o.von || me);
-    const key = [o.lat, o.lng, cls, label, o.name, o.notiz, o.besucht_am].join('|');
+    const key = [o.lat, o.lng, cls, label, o.name, o.notiz, o.besucht_am, o.cool].join('|');
     let m = markers.get(o.id);
     if (!m) { m = L.marker([o.lat, o.lng], { icon: pinIcon(cls, label), title: o.name, keyboard: true }).addTo(map); m.bindPopup(''); markers.set(o.id, m); }
     if (m._zzKey !== key) { m.setLatLng([o.lat, o.lng]); m.setIcon(pinIcon(cls, label)); m.setPopupContent(popupHtml(o)); m._zzKey = key; }
@@ -1187,14 +1376,15 @@ function groupOf(o) {
   return null;
 }
 // Reiter unter der Karte: filtern Karte und Ortsliste (ab 1013)
-const ORT_TABS = [['alle', 'Liste', () => true], ['tipps', 'Tipps', (o) => !!recBy(o)], ['essen', 'Essen', (o) => catOf(o) === 'essen'], ['shops', 'Shops', (o) => catOf(o) === 'opshop']];
+const ORT_TABS = [['alle', 'Liste', () => true], ['tipps', 'Tipps', (o) => !!recBy(o)], ['essen', 'Essen', (o) => catOf(o) === 'essen'], ['shops', 'Shops', (o) => catOf(o) === 'opshop'], ['been', 'Been here', (o) => !!o.besucht_am]];
 ui.ortTab = LS.get('ortTab', 'alle'); if (!ORT_TABS.some(([k]) => k === ui.ortTab)) ui.ortTab = 'alle';
 // Tipps je Person ein- und ausblenden (ab 1018), gilt in allen Reitern, jedes iPhone merkt sich die Auswahl
 const TIP_WHO = [['helle', 'Helle'], ['mark', 'Mark'], ['ruth', 'Ruth'], ['andere', 'Andere']];
 const whoKey = (o) => { const w = (recBy(o) || '').toLowerCase(); return !w ? null : (['helle', 'mark', 'ruth'].includes(w) ? w : 'andere'); };
 ui.tipAus = new Set(LS.get('tipAus', []));
 const tabFilter = () => ORT_TABS.find(([k]) => k === ui.ortTab)[2];
-const ortVisible = (o) => tabFilter()(o) && !ui.tipAus.has(whoKey(o));
+// Im Reiter „Been here“ zählt jeder besuchte Ort, egal von wem der Tipp kam
+const ortVisible = (o) => tabFilter()(o) && (ui.ortTab === 'been' || !ui.tipAus.has(whoKey(o)));
 function renderOrtTabs() {
   const all = liveOrte();
   $('#ortTabs').innerHTML = ORT_TABS.map(([k, l, f]) => `<button type="button" data-otab="${k}" aria-pressed="${ui.ortTab === k}">${l} <small>${all.filter(f).length}</small></button>`).join('');
@@ -1203,7 +1393,7 @@ function renderOrtTabs() {
 function renderTipFilter(all) {
   const inTab = all.filter(tabFilter());
   const who = TIP_WHO.map(([k, l]) => [k, l, inTab.filter((o) => whoKey(o) === k).length]).filter(([, , n]) => n);
-  const el = $('#tipFilter'); el.hidden = !who.length;
+  const el = $('#tipFilter'); el.hidden = !who.length || ui.ortTab === 'been';
   const allOff = who.every(([k]) => ui.tipAus.has(k));
   el.innerHTML = '<span class="tflabel">Tipps von</span>'
     + who.map(([k, l, n]) => `<button type="button" data-tip="${k}" aria-pressed="${!ui.tipAus.has(k)}"><span class="sw g-${k === 'andere' ? 'tip' : k}"></span>${l} <small>${n}</small></button>`).join('')
@@ -1353,7 +1543,7 @@ function setTemp(lat, lng, name) {
 }
 function clearTemp() { if (temp) { temp.remove(); temp = null; } $('#pickBar').hidden = true; }
 $('#pickX').addEventListener('click', clearTemp);
-$('#pickSave').addEventListener('click', () => { if (!temp) return; const ll = temp.getLatLng(); openOrt(null, { lat: ll.lat, lng: ll.lng, name: tempName }); });
+$('#pickSave').addEventListener('click', () => { if (!temp) return; const ll = temp.getLatLng(); openOrt(null, { lat: ll.lat, lng: ll.lng, name: tempName }, { been: ui.ortTab === 'been' }); });
 
 $('#locate').addEventListener('click', () => {
   if (!navigator.geolocation) return toast('Standort geht hier nicht');
@@ -1447,8 +1637,10 @@ async function importShared(raw) {
 
 /* Liste der Orte, von Nord nach Süd */
 function renderOrte() {
-  const all = liveOrte(); const live = all.filter(ortVisible).sort((a, b) => b.lat - a.lat);
+  const been = ui.ortTab === 'been';
+  const all = liveOrte(); const live = all.filter(ortVisible).sort(been ? (a, b) => (a.besucht_am < b.besucht_am ? 1 : -1) : (a, b) => b.lat - a.lat);
   renderOrtTabs();
+  $('#beenBox').hidden = !been;
   $('#orteN').textContent = live.length || '';
   $('#orte').innerHTML = live.length ? live.map((o) => {
     const meta = [];
@@ -1456,23 +1648,26 @@ function renderOrte() {
     if (g) meta.push(`<span><span class="sw g-${g.key}"></span>${esc(ORT_GROUPS[g.key])}</span>`);
     if (isNewOrt(o)) meta.push(`<span class="new">neu von ${esc(nameOf(o.von))}</span>`);
     else if (!g) meta.push(esc(nameOf(o.von || me)));
-    if (o.besucht_am) meta.push(esc('dort gewesen ' + fmtStamp(o.besucht_am)));
+    if (o.besucht_am) meta.push(esc('dort gewesen ' + fmtDay(o.besucht_am)));
+    const cool = o.besucht_am && o.cool ? `<span class="note cool"><i>Cool:</i> ${esc(o.cool)}</span>` : '';
     return `<li class="item${o.besucht_am ? ' done' : ''}" data-ort="${esc(o.id)}">
       <button type="button" class="tick" data-visit aria-label="${o.besucht_am ? 'Doch noch nicht dort gewesen' : 'Dort gewesen'}: ${esc(o.name)}" aria-pressed="${!!o.besucht_am}"><span>${CHECK}</span></button>
-      <button type="button" class="txt" data-oopen><span class="t">${esc(o.name)}</span>${o.notiz ? `<span class="note">${esc(o.notiz)}</span>` : ''}<span class="m">${meta.join(' · ')}</span></button>
+      <button type="button" class="txt" data-oopen><span class="t">${esc(o.name)}</span>${cool}${o.notiz && !(been && cool) ? `<span class="note">${esc(o.notiz)}</span>` : ''}<span class="m">${meta.join(' · ')}</span></button>
       <button type="button" class="go" data-fly aria-label="${esc(o.name)} auf der Karte zeigen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
     </li>`;
-  }).join('') : '<li class="empty"><p>Noch keine Orte.</p><small>Strände, Campingplätze, Fish ’n’ Chips: auf die Karte tippen oder oben suchen.</small></li>';
+  }).join('') : been ? '<li class="empty"><p>Noch nirgends gewesen.</p><small>Vor Ort „Ich bin hier“ tippen, oder einen Ort in der Liste abhaken.</small></li>'
+    : '<li class="empty"><p>Noch keine Orte.</p><small>Strände, Campingplätze, Fish ’n’ Chips: auf die Karte tippen oder oben suchen.</small></li>';
   updateMarkers(); renderMapBar();
 }
 $('#orte').addEventListener('click', (e) => {
   const li = e.target.closest('[data-ort]'); if (!li) return;
   const o = ortById(li.dataset.ort); if (!o) return;
   if (e.target.closest('[data-visit]')) {
+    // Abhaken öffnet das Blatt mit „Was war hier cool?“, gespeichert wird erst dort
+    if (!o.besucht_am) return openOrt(o, null, { been: true });
     const before = { ...o };
-    if (o.besucht_am) { o.besucht_am = null; o.besucht_von = null; } else { o.besucht_am = nowIso(); o.besucht_von = me; }
-    putOrt(o);
-    if (o.besucht_am) toast('Dort gewesen: ' + o.name, () => putOrt({ ...before }));
+    o.besucht_am = null; o.besucht_von = null; putOrt(o);
+    toast('Doch nicht dort gewesen: ' + o.name, () => putOrt({ ...before }));
   } else if (e.target.closest('[data-fly]')) {
     if (!map) return;
     $('.mapbox').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1483,23 +1678,52 @@ $('#orte').addEventListener('click', (e) => {
 
 /* Blatt: Ort */
 let editingOrt = null, draftOrt = null;
-function openOrt(o, draft) {
+const dateOf = (iso) => { const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fmtDay = (iso) => iso ? fmtDate(dateOf(iso)) : '';
+function setBeen(on) { $('#oDone').checked = on; $('#oBeen').hidden = !on; if (on && !$('#oWhen').value) $('#oWhen').value = todayStr(); }
+$('#oDone').addEventListener('change', () => setBeen($('#oDone').checked));
+function openOrt(o, draft, opts = {}) {
   editingOrt = o ? o.id : null; draftOrt = draft || null;
   const src = o || draft;
-  $('#oHead').textContent = o ? 'Ort' : 'Ort merken';
+  $('#oHead').textContent = o ? 'Ort' : opts.been ? 'Been here' : 'Ort merken';
   $('#oName').value = src.name || '';
   $('#oNote').value = o ? o.notiz || '' : '';
   $('#oRec').value = o ? recBy(o) || '' : '';
   $('#oRecList').innerHTML = [...new Set(['Mark', 'Helle', 'Ruth', ...liveOrte().map(recBy).filter(Boolean)])].map((n) => `<option value="${esc(n)}">`).join('');
   $('#oCat').innerHTML = KATEGORIEN.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('');
   $('#oCat').value = o ? catOf(o) || '' : '';
-  $('#oDone').checked = !!(o && o.besucht_am);
-  $('#oDoneWrap').hidden = !o; $('#oDel').hidden = !o;
+  $('#oWhen').value = o && o.besucht_am ? dateOf(o.besucht_am) : '';
+  $('#oCool').value = o ? o.cool || '' : '';
+  setBeen(!!(o && o.besucht_am) || !!opts.been);
+  $('#oDel').hidden = !o;
+  // Neuer Ort, aber ein gemerkter liegt gleich daneben? Dann lieber den abhaken.
+  const near = !o && opts.been ? nearestOrt(src.lat, src.lng, 150) : null;
+  $('#oNear').hidden = !near;
+  if (near) {
+    $('#oNear').innerHTML = `<p>In der Nähe gemerkt: „${esc(near.o.name)}“ (${Math.round(near.d)} m)</p><button class="btn" type="button" data-near="${esc(near.o.id)}">Den abhaken</button>`;
+  }
   $('#oMeta').textContent = coord(src.lat, src.lng) + (o ? ' · gemerkt von ' + nameOf(o.von || me) + ', ' + fmtStamp(o.erstellt) : '');
   $('#oMaps').href = mapsUrl({ lat: src.lat, lng: src.lng, name: src.name || 'Ort' });
   $('#oGmaps').href = gmapsUrl({ lat: src.lat, lng: src.lng, link: src.link || null });
-  $('#dOrt').showModal();
-  if (!o) setTimeout(() => $(src.name ? '#oNote' : '#oName').focus(), 50);
+  if (!$('#dOrt').open) $('#dOrt').showModal();
+  $('#dOrt form').scrollTop = 0;
+  if (opts.been) setTimeout(() => $(src.name ? '#oCool' : '#oName').focus(), 50);
+  else if (!o) setTimeout(() => $(src.name ? '#oNote' : '#oName').focus(), 50);
+}
+$('#oNear').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-near]'); if (!b) return;
+  const o = ortById(b.dataset.near); if (!o) return;
+  const cool = $('#oCool').value, when = $('#oWhen').value;
+  clearTemp(); openOrt(o, null, { been: true });
+  if (cool && !$('#oCool').value) $('#oCool').value = cool;
+  if (when) $('#oWhen').value = when;
+});
+// Besucht-Zeitpunkt aus dem Datumsfeld: heute = jetzt, sonst mittags an dem Tag; gleicher Tag behält die Uhrzeit
+function visitIso(day, old) {
+  if (!day) day = todayStr();
+  if (old && dateOf(old) === day) return old;
+  if (day === todayStr()) return nowIso();
+  return new Date(day + 'T12:00:00').toISOString();
 }
 $('#fOrt').addEventListener('submit', (e) => {
   if (e.submitter && e.submitter.value !== 'save') return;
@@ -1507,17 +1731,52 @@ $('#fOrt').addEventListener('submit', (e) => {
   const notiz = $('#oNote').value.trim() || null;
   const empfohlen_von = cap($('#oRec').value.trim().replace(/\s+/g, ' ')) || null;
   const kategorie = $('#oCat').value || null;
+  const done = $('#oDone').checked;
+  const cool = $('#oCool').value.trim() || null;
+  const when = $('#oWhen').value;
   if (editingOrt) {
     const o = ortById(editingOrt); if (!o) return;
-    const done = $('#oDone').checked;
-    Object.assign(o, { name, notiz, empfohlen_von, kategorie });
-    if (done && !o.besucht_am) { o.besucht_am = nowIso(); o.besucht_von = me; }
-    if (!done) { o.besucht_am = null; o.besucht_von = null; }
+    const was = !!o.besucht_am;
+    Object.assign(o, { name, notiz, empfohlen_von, kategorie, cool });
+    if (done) { o.besucht_am = visitIso(when, o.besucht_am); o.besucht_von = o.besucht_von || me; }
+    else { o.besucht_am = null; o.besucht_von = null; }
     putOrt(o);
+    if (done && !was) toast('Been here: ' + name);
   } else if (draftOrt) {
-    putOrt({ id: uid(), name, notiz, empfohlen_von, kategorie, lat: draftOrt.lat, lng: draftOrt.lng, link: draftOrt.link || null, von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false });
-    clearTemp(); toast('Gemerkt: ' + name);
+    putOrt({ id: uid(), name, notiz, empfohlen_von, kategorie, cool, lat: draftOrt.lat, lng: draftOrt.lng, link: draftOrt.link || null, von: me, erstellt: nowIso(),
+      besucht_von: done ? me : null, besucht_am: done ? visitIso(when) : null, geloescht: false });
+    clearTemp(); toast((done ? 'Been here: ' : 'Gemerkt: ') + name);
   }
+});
+
+/* Been here: Standort nehmen, Namen über OpenStreetMap nachschlagen */
+function distM(a1, o1, a2, o2) {
+  const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r;
+  return Math.sqrt(x * x + y * y) * 6371000;
+}
+function nearestOrt(lat, lng, maxM) {
+  let best = null;
+  for (const o of liveOrte()) { const d = distM(lat, lng, o.lat, o.lng); if (d <= maxM && (!best || d < best.d)) best = { o, d }; }
+  return best;
+}
+async function placeName(lat, lng) {
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=de&lat=' + lat + '&lon=' + lng);
+    const x = await r.json(); const a = x.address || {};
+    return x.name || [a.road, a.suburb || a.village || a.town || a.city].filter(Boolean).join(', ') || String(x.display_name || '').split(', ')[0] || '';
+  } catch { return ''; }
+}
+$('#beenHere').addEventListener('click', () => {
+  if (!navigator.geolocation) return toast('Standort geht hier nicht. Auf die Karte tippen zum Nachtragen.');
+  toast('Suche Standort …');
+  navigator.geolocation.getCurrentPosition(async (p) => {
+    const { latitude: lat, longitude: lng } = p.coords;
+    if (map) { $('.mapbox').scrollIntoView({ behavior: 'smooth', block: 'start' }); map.setView([lat, lng], 15); setTemp(lat, lng, ''); }
+    const name = navigator.onLine ? await placeName(lat, lng) : '';
+    $('#toast').hidden = true;
+    if (map && name) setTemp(lat, lng, name);
+    openOrt(null, { lat, lng, name }, { been: true });
+  }, (err) => toast(err.code === 1 ? 'Standort nicht erlaubt (Einstellungen → Safari → Standort)' : 'Standort gerade nicht verfügbar'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 $('#oDel').addEventListener('click', () => {
   const o = ortById(editingOrt); if (!o) return;

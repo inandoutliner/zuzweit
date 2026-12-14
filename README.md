@@ -11,6 +11,7 @@ Online: https://inandoutliner.github.io/zuzweit/
 - `supabase-google.sql` – Ergänzung für Google-Maps-Links (ab 1005), danach einmal ausführen
 - `supabase-kurzbefehl.sql` – Speichern direkt aus dem Kurzbefehl (ab 1006), danach einmal ausführen
 - `supabase-empfohlen.sql` – Felder „Empfohlen von“ und „Kategorie“ für Orte (ab 1012), danach einmal ausführen
+- `supabase-beenhere.sql` – Feld „Was war hier cool?“ für „Been here“ (ab 1020), danach einmal ausführen
 - `lib/leaflet/` – Kartenbibliothek Leaflet 1.9.4 (BSD-2-Clause, © Vladimir Agafonkin), liegt im Repo, damit sie offline läuft
 - `sw.js` – hält die App offline verfügbar (Flugzeug, Camper)
 
@@ -43,6 +44,21 @@ Online: https://inandoutliner.github.io/zuzweit/
 - Empfohlen von und Kategorie (ab 1012): Im Blatt „Ort“ gibt es die Felder „Empfohlen von“ (Vorschläge: Mark, Helle und alle schon benutzten Namen) und „Kategorie“ (Keine, Essen oder Op Shop). `supabase-empfohlen.sql` legt die Spalten an und übernimmt vorhandene Orte einmalig: „Tipp von …“ im Kommentar wird zu „Empfohlen von“, Op Shops werden an „Op Shop“, „Opportunity Shop“, „Second Hand“, „Thrift“, „Hospice Shop“ oder „Salvation Army“/„Salvos“ in Name oder Kommentar erkannt. Bis das Skript gelaufen ist, liest die App diese Angaben wie in 1011 aus Name und Kommentar.
 - Farben: Empfohlen von Mark lila („M“), von Helle türkis („H“), Kategorie Op Shop braun („OS“), andere Empfehlungen grau. Dort gewesen bleibt gelb mit Haken. Unter der Karte erklärt die Zeile „Farben“ die Bedeutung, in der Liste steht ein Farbpunkt.
 - „Routen“: Variante A (grün), Variante B (orange, gestrichelt), Napier → Fähre (rot) als Linien mit nummerierten Stopps. Gerade Linien zwischen den Stopps, nicht entlang der Straße. Daten fest im Code (`ROUTEN`), keine Datenbank-Änderung.
+
+## New World: Einkaufsliste (ab 1020)
+
+- Dritter Reiter oben „New World“: gemeinsame Einkaufsliste. Beide tragen ein und haken ab („Im Wagen“), Abgleich wie bei den Aufgaben.
+- Mehrere Zeilen einfügen gibt mehrere Einträge. Steht etwas schon offen drauf, kommt es nicht doppelt; schon Gekauftes wandert wieder auf die Liste.
+- „Gekaufte von der Liste nehmen“ räumt nach dem Einkauf auf (5 Sekunden rückgängig).
+- Optional „Nach Bereich“: ordnet automatisch über Stichwörter (Deutsch und Englisch) in Obst & Gemüse, Brot, Fleisch & Fisch, Kühlregal, Vorrat, Snacks, Getränke, Tiefkühl, Drogerie & Haushalt, Sonstiges (Liste `BEREICHE`). Jedes iPhone merkt sich die Sortierung.
+- Keine Datenbank-Änderung: Einträge sind Aufgaben mit der Gruppe `einkauf` ohne Anlass und tauchen in den Anlässen nicht auf.
+
+## Been here (ab 1020)
+
+- Reiter „Been here“ unter der Karte: alle Orte, an denen wir waren, neueste zuerst. Gelber Pin mit Haken.
+- „Ich bin hier · eintragen“ nimmt den Standort des iPhones und schlägt den Namen über OpenStreetMap nach. Liegt ein gemerkter Ort im Umkreis von 150 m, bietet das Blatt an, stattdessen den abzuhaken.
+- Nachtragen: auf die Karte tippen oder suchen, dann „Waren wir schon“ mit Datum. Abhaken in der Ortsliste öffnet dasselbe Blatt.
+- „Was war hier cool?“ steht im Popup und in der Liste. Braucht `supabase-beenhere.sql` (Spalte `cool`).
 
 ## Google Maps (ab 1006)
 
