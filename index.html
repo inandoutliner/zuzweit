@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zu zweit 1020</title>
+<title>Zu zweit 1021</title>
 <meta name="apple-mobile-web-app-title" content="Zu zweit">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -279,6 +279,11 @@ body:not([data-view="liste"]) .v-liste, body:not([data-view="karte"]) .v-karte, 
 .pin.g-ruth { background: var(--g-ruth); color: #fff; }
 .sw.g-ruth { background: var(--g-ruth); }
 .sw.g-essen { background: var(--g-essen); }
+/* Badestellen (ab 1021) */
+:root { --g-baden: #1f6fd1; }
+.pin.g-baden { background: var(--g-baden); color: #fff; }
+.sw.g-baden { background: var(--g-baden); }
+.leaflet-popup-content .warn { font-size: 12px; opacity: .8; }
 .otabs { margin: 4px 0 10px; flex-wrap: wrap; }
 .otabs button { flex: 1 1 auto; padding: 0 6px; white-space: nowrap; }
 .otabs small { font: 500 11px/1 var(--mono); opacity: .7; }
@@ -394,6 +399,7 @@ body:not([data-view="liste"]) .v-liste, body:not([data-view="karte"]) .v-karte, 
     <button id="tipImport" class="btn pink wide tipimp" type="button" hidden>Tipps übernehmen</button>
     <button id="shopImport" class="btn pink wide tipimp" type="button" hidden>Op Shops übernehmen</button>
     <button id="foodImport" class="btn pink wide tipimp" type="button" hidden>Foodie-Spots übernehmen</button>
+    <button id="badenImport" class="btn pink wide tipimp" type="button" hidden>Badestellen übernehmen</button>
     <div class="mapend"></div>
   </section>
 
@@ -520,7 +526,7 @@ body:not([data-view="liste"]) .v-liste, body:not([data-view="karte"]) .v-karte, 
     <p id="sState" class="hint"></p>
     <button class="link" type="button" id="sSync">Jetzt abgleichen</button>
     <button class="link danger" type="button" id="sLeave">Liste auf diesem iPhone entfernen</button>
-    <p class="hint">Zu zweit 1020</p>
+    <p class="hint">Zu zweit 1021</p>
   </form>
 </dialog>
 
@@ -1263,10 +1269,11 @@ async function initMap() {
 }
 function pinIcon(cls, label) { return L.divIcon({ className: '', html: `<div class="pin ${cls}"><span>${esc(label)}</span></div>`, iconSize: [32, 32], iconAnchor: [16, 40], popupAnchor: [0, -38] }); }
 function popupHtml(o) {
+  const lawa = (typeof LAWA !== 'undefined' && LAWA[o.id]) || null;
   const meta = [(o.von ? nameOf(o.von) : '') + ' · ' + fmtStamp(o.erstellt)];
   if (o.besucht_am) meta.push('dort gewesen ' + fmtDay(o.besucht_am));
-  return `<b>${esc(o.name)}</b>${o.besucht_am && o.cool ? `<p class="cool"><i>Cool:</i> ${esc(o.cool)}</p>` : ''}${o.notiz ? `<p>${esc(o.notiz)}</p>` : ''}<span class="pm">${esc(meta.join(' · '))}</span>
-    <div class="pb"><button type="button" data-ort-edit="${esc(o.id)}">Bearbeiten</button><a href="${esc(gmapsUrl(o))}">Google Maps</a></div>`;
+  return `<b>${esc(o.name)}</b>${o.besucht_am && o.cool ? `<p class="cool"><i>Cool:</i> ${esc(o.cool)}</p>` : ''}${o.notiz ? `<p>${esc(o.notiz)}</p>` : ''}${lawa ? '<p class="warn">Vor dem Baden auf LAWA prüfen: aktueller Status und Toxalgen-Warnung. 2–3 Tage nach starkem Regen nicht baden.</p>' : ''}<span class="pm">${esc(meta.join(' · '))}</span>
+    <div class="pb"><button type="button" data-ort-edit="${esc(o.id)}">Bearbeiten</button>${lawa ? `<a href="${esc(lawa)}" target="_blank" rel="noopener">Wasser prüfen</a>` : ''}<a href="${esc(gmapsUrl(o))}">Google Maps</a></div>`;
 }
 function updateMarkers() {
   if (!map) return;
@@ -1360,14 +1367,15 @@ const tipBy = (o) => { const m = /tipp von ([a-zäöüß]+)/i.exec(o.notiz || ''
 const cap = (w) => w ? w[0].toUpperCase() + w.slice(1) : w;
 const recBy = (o) => ('empfohlen_von' in o) ? (o.empfohlen_von || null) : tipBy(o);
 const catOf = (o) => ('kategorie' in o) ? (o.kategorie || null) : (OPSHOP.test((o.name || '') + ' ' + (o.notiz || '')) ? 'opshop' : null);
-const KATEGORIEN = [['', 'Keine'], ['essen', 'Essen'], ['opshop', 'Op Shop']];
+const KATEGORIEN = [['', 'Keine'], ['essen', 'Essen'], ['opshop', 'Op Shop'], ['baden', 'Baden']];
 const OPSHOP = /\bop[\s-]?shops?\b|opportunity shop|second[\s-]?hand|thrift|hospice shop|salvation army|\bsalvos\b/i;
-const ORT_GROUPS = { mark: 'Tipps von Mark', helle: 'Tipps von Helle', ruth: 'Tipps von Ruth', essen: 'Essen', opshop: 'Op Shops', tip: 'andere Tipps' };
+const ORT_GROUPS = { mark: 'Tipps von Mark', helle: 'Tipps von Helle', ruth: 'Tipps von Ruth', essen: 'Essen', opshop: 'Op Shops', baden: 'Badestellen', tip: 'andere Tipps' };
 function groupOf(o) {
   // Kategorie geht vor Empfehler: Fish & Chips von Mark ist rot (Essen), nicht lila
   const cat = catOf(o);
   if (cat === 'essen') return { key: 'essen', label: 'E' };
   if (cat === 'opshop') return { key: 'opshop', label: 'OS' };
+  if (cat === 'baden') return { key: 'baden', label: 'B' };
   const who = recBy(o); const lw = (who || '').toLowerCase();
   if (lw === 'mark') return { key: 'mark', label: 'M' };
   if (lw === 'helle') return { key: 'helle', label: 'H' };
@@ -1376,7 +1384,7 @@ function groupOf(o) {
   return null;
 }
 // Reiter unter der Karte: filtern Karte und Ortsliste (ab 1013)
-const ORT_TABS = [['alle', 'Liste', () => true], ['tipps', 'Tipps', (o) => !!recBy(o)], ['essen', 'Essen', (o) => catOf(o) === 'essen'], ['shops', 'Shops', (o) => catOf(o) === 'opshop'], ['been', 'Been here', (o) => !!o.besucht_am]];
+const ORT_TABS = [['alle', 'Liste', () => true], ['tipps', 'Tipps', (o) => !!recBy(o)], ['essen', 'Essen', (o) => catOf(o) === 'essen'], ['shops', 'Shops', (o) => catOf(o) === 'opshop'], ['baden', 'Baden', (o) => catOf(o) === 'baden'], ['been', 'Been here', (o) => !!o.besucht_am]];
 ui.ortTab = LS.get('ortTab', 'alle'); if (!ORT_TABS.some(([k]) => k === ui.ortTab)) ui.ortTab = 'alle';
 // Tipps je Person ein- und ausblenden (ab 1018), gilt in allen Reitern, jedes iPhone merkt sich die Auswahl
 const TIP_WHO = [['helle', 'Helle'], ['mark', 'Mark'], ['ruth', 'Ruth'], ['andere', 'Andere']];
@@ -1477,12 +1485,47 @@ const FOODIE = [
   {"id": "7c148f38-4999-54b4-b8e5-ff321adffb69", "name": "La Buvette (Grey Lynn)", "notiz": "Foodie-Spot: Im September 2026 eröffnet, tagsüber Café mit Eighthirty-Kaffee und Croissants, abends Weinbar von Bare Wine. So und Mo zu. 14.–15.12.", "lat": -36.8565, "lng": 174.7395, "link": "https://www.google.com/maps/search/?api=1&query=La+Buvette+104+Richmond+Road+Grey+Lynn+Auckland+New+Zealand"},
   {"id": "ea7717fc-1dab-5a74-89ba-d70ab9e02b24", "name": "Juno (Grey Lynn)", "notiz": "Foodie-Spot: Ganztagscafé vom Team hinter Omni, bei Viva unter den besten Neueröffnungen 2025, „very good coffee“. Tipp: der Vienna (Eis-Long-Black mit Orange und Sahne). 14.–15.12.", "lat": -36.8597, "lng": 174.7465, "link": "https://www.google.com/maps/search/?api=1&query=Juno+20+Williamson+Avenue+Grey+Lynn+Auckland+New+Zealand"}
 ];
+// Badestellen entlang der Route Matamata → Waitomo → Rotorua → Taupō → Napier/Hastings → Carterton, dazu New Plymouth
+// falls Taranaki (ab 1021). Quelle: LAWA „Can I swim here?“, Stand 14./15.12.2026. Wasserqualität und Toxalgen ändern
+// sich ständig, darum hat jede Stelle einen Link auf ihre LAWA-Seite (nur hier im Code, nicht auf dem Server).
+const BADEN = [
+  {"id": "ada95449-0ba5-51ad-9655-b288a57c2276", "name": "Lake Karāpiro, Horahora Domain", "notiz": "Badestelle: Stausee am Waikato, Wiese am Bootsanleger. 20 Minuten von Matamata. Langzeitnote schlecht, Wochenwert zuletzt okay.", "lat": -37.95892, "lng": 175.65665, "lawa": "https://www.lawa.org.nz/explore-data/waikato-region/swimming/waikato-river-at-lake-karapiro-boatramp/swimsite"},
+  {"id": "332223fe-203f-5bcb-8ebd-6f8b18775e95", "name": "Blue Lake (Tikitapu), Hauptstrand", "notiz": "Badestelle: Klarer blauer See, breiter Bimssandstrand, Picknickwiese, Rundweg. Langzeitnote sehr gut. Rotorua.", "lat": -38.18808, "lng": 176.32904, "lawa": "https://www.lawa.org.nz/explore-data/bay-of-plenty-region/swimming/lake-tikitapu-at-beach/swimsite"},
+  {"id": "eb71504e-5ba8-5499-a609-2468a54d8f5e", "name": "Lake Ōkāreka, Steep St Reserve", "notiz": "Badestelle: Kleiner ruhiger See nahe Blue Lake, im Sommer beliebt. Langzeitnote mittel. Rotorua.", "lat": -38.1677, "lng": 176.34749, "lawa": "https://www.lawa.org.nz/explore-data/bay-of-plenty-region/swimming/lake-okareka-at-steep-st-reserve/swimsite"},
+  {"id": "1bb4c5b3-8d3f-5052-b265-d101c7fe403c", "name": "Lake Tarawera, Rangiuru Bay", "notiz": "Badestelle: 4 km hinter dem Buried Village, Seeufer-Reserve. Langzeitnote sehr gut. Rotorua.", "lat": -38.19332, "lng": 176.39555, "lawa": "https://www.lawa.org.nz/explore-data/bay-of-plenty-region/swimming/lake-tarawera-at-rangiuru-bay/swimsite"},
+  {"id": "9377cb55-b332-5d38-8895-037cf2a76d73", "name": "Lake Rotoiti, Okawa Bay", "notiz": "Badestelle: Geschützte Bucht, viele Zugänge, auch Bootsstart. Langzeitnote gut. 20 Minuten von Rotorua.", "lat": -38.05165, "lng": 176.33857, "lawa": "https://www.lawa.org.nz/explore-data/bay-of-plenty-region/swimming/lake-rotoiti-at-okawa-bay/swimsite"},
+  {"id": "f352bac4-6889-59e0-8139-20730f49e78a", "name": "Lake Rotoiti, Gisborne Point", "notiz": "Badestelle: Ostende des Rotoiti, Wassersport und Angeln. Langzeitnote sehr gut. Rund 30 Minuten von Rotorua.", "lat": -38.05176, "lng": 176.45488, "lawa": "https://www.lawa.org.nz/explore-data/bay-of-plenty-region/swimming/lake-rotoiti-at-gisborne-point/swimsite"},
+  {"id": "fd843895-2832-5ce3-acb3-541f97605a4e", "name": "Hamurana Springs (Bachmündung)", "notiz": "Badestelle: Glasklares Quellwasser, wo der Hamurana-Bach in den Rotorua-See fließt. Sehr kalt. Langzeitnote mittel.", "lat": -38.03428, "lng": 176.2601, "lawa": "https://www.lawa.org.nz/explore-data/bay-of-plenty-region/swimming/hamurana-at-hamurana-rd/swimsite"},
+  {"id": "fe5172ae-8ae8-58a6-97f8-e7de403c8d9f", "name": "Lake Rotorua, Holdens Bay", "notiz": "Badestelle: Picknickwiese mit Blick über den See, nah an der Stadt. Langzeitnote mittel.", "lat": -38.11768, "lng": 176.3006, "lawa": "https://www.lawa.org.nz/explore-data/bay-of-plenty-region/swimming/lake-rotorua-at-waingaeheholdens-bay/swimsite"},
+  {"id": "5d1bca31-8b49-5d82-b635-7341160d2336", "name": "Lake Taupō, Acacia Bay", "notiz": "Badestelle: Hübsche Bucht am Nordufer, im Sommer mit Badeplattform. Langzeitnote schlecht, Wochenwert zuletzt okay.", "lat": -38.70916, "lng": 176.02683, "lawa": "https://www.lawa.org.nz/explore-data/waikato-region/swimming/lake-taupo-at-acacia-bay-wharf/swimsite"},
+  {"id": "ab6490a4-e153-568e-9daf-b750a18b18aa", "name": "Lake Taupō, 2 Mile Bay", "notiz": "Badestelle: Geschützt neben dem Segelclub, direkt an der Uferstraße südlich von Taupō.", "lat": -38.71284, "lng": 176.08522, "lawa": "https://www.lawa.org.nz/explore-data/waikato-region/swimming/lake-taupo-at-2-mile-bay/swimsite"},
+  {"id": "b7ac93d9-4551-5c3c-9fc0-0611b810f93e", "name": "Lake Taupō, Kinloch", "notiz": "Badestelle: Ferienort am Nordwestufer, 15–20 Minuten von Taupō. Langzeitnote sehr gut.", "lat": -38.6635, "lng": 175.91975, "lawa": "https://www.lawa.org.nz/explore-data/waikato-region/swimming/lake-taupo-at-kinloch/swimsite"},
+  {"id": "0d7b43d4-80f4-5b30-b471-cef38dae37c0", "name": "Esk River, Eskdale Park", "notiz": "Badestelle: Fluss am Napier-Taupō-Highway, 15 Minuten vor Napier. Langzeitnote schlecht.", "lat": -39.38724, "lng": 176.83081, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/esk-river-at-eskdale-park/swimsite"},
+  {"id": "0293ec15-cd2c-55bb-bbc7-65ea56f80912", "name": "Lake Tūtira, Campingplatz", "notiz": "Badestelle: Zweitgrößter See der Hawke's Bay, 50 km nördlich von Napier. Langzeitnote gut.", "lat": -39.22856, "lng": 176.9015, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/lake-tutira-at-camp-ground/swimsite"},
+  {"id": "4d34906d-26c6-57c2-a15d-8cfc13e3cd1b", "name": "Waipatiki Beach", "notiz": "Badestelle: Kleine Bucht 20 km nördlich von Napier. Langzeitnote gut.", "lat": -39.30026, "lng": 176.97777, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/waipatiki-beach/swimsite"},
+  {"id": "7049f29d-b628-5461-9ec9-3d7460a224a2", "name": "Westshore Beach (Napier)", "notiz": "Badestelle: Stadtstrand nördlich von Napier, Rettungsschwimmer. Langzeitnote schlecht, Wochenwert zuletzt okay.", "lat": -39.47525, "lng": 176.88313, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/westshore-beach-at-surf-club/swimsite"},
+  {"id": "0a32d4e6-c2a9-5a42-8b2d-319e542eab20", "name": "Pandora Pond (Napier)", "notiz": "Badestelle: Flache, geschützte Lagune in Ahuriri, gut für Kinder. Langzeitnote schlecht, Wochenwert zuletzt okay.", "lat": -39.48637, "lng": 176.88822, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/pandora-pond/swimsite"},
+  {"id": "03126b83-0ac6-57c4-98c8-36ed1bea9510", "name": "Te Awanga Beach", "notiz": "Badestelle: Kiesstrand beim Campingplatz, nah bei Ruth in Hastings. Langzeitnote mittel.", "lat": -39.63153, "lng": 176.98592, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/te-awanga-beach-adjacent-to-camp-ground/swimsite"},
+  {"id": "8d76cba8-c8b2-5812-b0df-7203dc5241d2", "name": "Ocean Beach (Hastings)", "notiz": "Badestelle: Langer Sandstrand südlich von Cape Kidnappers, Surfer. Langzeitnote gut. 25 Minuten von Hastings.", "lat": -39.74402, "lng": 177.01158, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/ocean-beach/swimsite"},
+  {"id": "2160518e-fb50-55ea-8c9a-c8e421b38a51", "name": "Maraetotara Falls", "notiz": "Badestelle: Beliebter Sommer-Badeplatz am Wasserfall bei Havelock North. Langzeitnote schlecht.", "lat": -39.7475, "lng": 176.93882, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/maraetotara-river-at-maraetotara-falls/swimsite"},
+  {"id": "11096376-bc41-5cb9-a737-74d812b42218", "name": "Tukituki River, SH2-Brücke Waipukurau", "notiz": "Badestelle: Direkt am Highway nach Süden, beliebt zum Schwimmen und Kajaken. Langzeitnote schlecht.", "lat": -39.98875, "lng": 176.55835, "lawa": "https://www.lawa.org.nz/explore-data/hawkes-bay-region/swimming/tukituki-river-at-sh2-bridge/swimsite"},
+  {"id": "80457c58-24ee-56e1-8ca8-e5d343cbd921", "name": "Manawatū River, Ferry Reserve", "notiz": "Badestelle: Am Eingang der Manawatū-Schlucht bei Woodville. Langzeitnote schlecht.", "lat": -40.33185, "lng": 175.81803, "lawa": "https://www.lawa.org.nz/explore-data/manawatu-whanganui-region/swimming/manawatu-at-upper-gorge-ferry-reserve/swimsite"},
+  {"id": "6b2b0da4-ab6b-5657-b359-5d1dfd2f2b4d", "name": "Ruamāhanga River, Double Bridges", "notiz": "Badestelle: Fluss nördlich von Masterton. Status wird täglich vorhergesagt.", "lat": -40.87438, "lng": 175.66243, "lawa": "https://www.lawa.org.nz/explore-data/wellington-region/swimming/ruamahanga-river-at-double-bridges/swimsite"},
+  {"id": "792a5a5d-3fbd-5829-93d3-5204af2c2466", "name": "Ruamāhanga River, Te Ore Ore", "notiz": "Badestelle: Fluss östlich von Masterton. Status wird täglich vorhergesagt.", "lat": -40.95284, "lng": 175.68011, "lawa": "https://www.lawa.org.nz/explore-data/wellington-region/swimming/ruamahanga-river-at-te-ore-ore/swimsite"},
+  {"id": "aae7d43d-7517-5448-af2e-c5adf09bb813", "name": "Waiohine River, SH2", "notiz": "Badestelle: Fluss zwischen Greytown und Carterton, wenige Minuten von den Freunden. Status wird täglich vorhergesagt.", "lat": -41.05885, "lng": 175.49511, "lawa": "https://www.lawa.org.nz/explore-data/wellington-region/swimming/waiohine-river-at-state-highway-2/swimsite"},
+  {"id": "5b7027f1-1f2f-599d-992d-81500a9b5dc0", "name": "Ruamāhanga River, Morrisons Bush", "notiz": "Badestelle: Fluss bei Greytown, über Glenmorven Rd. Status wird täglich vorhergesagt.", "lat": -41.15446, "lng": 175.48983, "lawa": "https://www.lawa.org.nz/explore-data/wellington-region/swimming/ruamahanga-river-at-morrisons-bush/swimsite"},
+  {"id": "92b83bdf-29e8-5e44-b5c1-eefdac239e04", "name": "Tauherenikau River, Bucks Road", "notiz": "Badestelle: Klarer Fluss aus den Tararuas bei Featherston. Status wird täglich vorhergesagt.", "lat": -41.06636, "lng": 175.35288, "lawa": "https://www.lawa.org.nz/explore-data/wellington-region/swimming/tauherenikau-river-at-bucks-road/swimsite"},
+  {"id": "f34c1358-785d-587e-aded-61d9605efa47", "name": "Fitzroy Beach (New Plymouth)", "notiz": "Badestelle: Falls Taranaki: einer der beliebtesten Badestrände dort, Rettungsschwimmer. Langzeitnote gut.", "lat": -39.04553, "lng": 174.09719, "lawa": "https://www.lawa.org.nz/explore-data/taranaki-region/swimming/fitzroy-beach/swimsite"},
+  {"id": "35778b94-15ec-5554-bb1c-b4e08fa041ed", "name": "East End Beach (New Plymouth)", "notiz": "Badestelle: Falls Taranaki: 500 m neben Fitzroy, am Coastal Walkway. Langzeitnote mittel.", "lat": -39.04874, "lng": 174.09227, "lawa": "https://www.lawa.org.nz/explore-data/taranaki-region/swimming/east-end-beach/swimsite"},
+  {"id": "38c1713a-f55d-594d-872c-444de2a24a49", "name": "Ngāmotu Beach (New Plymouth)", "notiz": "Badestelle: Falls Taranaki: geschütztester Strand der Region, im Hafen, gut für Kinder. Langzeitnote mittel.", "lat": -39.06038, "lng": 174.0395, "lawa": "https://www.lawa.org.nz/explore-data/taranaki-region/swimming/ngamotu-beach/swimsite"}
+];
+const LAWA = Object.fromEntries(BADEN.map((b) => [b.id, b.lawa]));
 const missingOf = (list) => { const have = new Set((S.orte || []).map((o) => o.id)); return list.filter((t) => !have.has(t.id)); };
 const tipsMissing = () => missingOf(TIPS);
 function importTips(list = TIPS, what = 'Tipps') {
   const miss = missingOf(list); if (!miss.length) return;
-  for (const t of miss) {
-    const o = { link: null, ...t, empfohlen_von: (list === OPSHOPS || list === FOODIE) ? null : tipBy(t), kategorie: list === OPSHOPS ? 'opshop' : list === FOODIE ? 'essen' : (ESSEN_TIPS.includes(t.id) ? 'essen' : null), von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
+  for (const { lawa, ...t } of miss) {
+    const o = { link: null, ...t, empfohlen_von: (list === OPSHOPS || list === FOODIE || list === BADEN) ? null : tipBy(t), kategorie: list === OPSHOPS ? 'opshop' : list === FOODIE ? 'essen' : list === BADEN ? 'baden' : (ESSEN_TIPS.includes(t.id) ? 'essen' : null), von: me, erstellt: nowIso(), besucht_von: null, besucht_am: null, geloescht: false, geaendert: nowIso() };
     S.orte.push(o); OUT.orte[o.id] = { ...o };
   }
   saveLocal(); render(); syncSoon();
@@ -1505,6 +1548,9 @@ function renderMapBar() {
   const missFood = missingOf(FOODIE);
   $('#foodImport').hidden = !missFood.length;
   $('#foodImport').textContent = 'Foodie-Spots übernehmen (' + missFood.length + ')';
+  const missBaden = missingOf(BADEN);
+  $('#badenImport').hidden = !missBaden.length;
+  $('#badenImport').textContent = 'Badestellen übernehmen (' + missBaden.length + ')';
 }
 $('#mapBar').addEventListener('click', (e) => {
   const r = e.target.closest('[data-route]');
@@ -1514,6 +1560,7 @@ $('#mapBar').addEventListener('click', (e) => {
 $('#tipImport').addEventListener('click', () => importTips(TIPS, 'Tipps'));
 $('#shopImport').addEventListener('click', () => importTips(OPSHOPS, 'Op Shops'));
 $('#foodImport').addEventListener('click', () => importTips(FOODIE, 'Foodie-Spots'));
+$('#badenImport').addEventListener('click', () => importTips(BADEN, 'Badestellen'));
 function drawRoutes() {
   if (!map) return;
   const shown = [];
