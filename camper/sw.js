@@ -1,7 +1,7 @@
 /* Camper: App und Kartenkacheln offline verfügbar halten. Die Orte liegen im localStorage der Seite. */
-const CACHE = 'camper-2';
+const CACHE = 'camper-3';
 const TILES = 'camper-kacheln-osm';
-const SHELL = ['./', './index.html', './icon.png', './manifest.json', '../lib/leaflet/leaflet.js', '../lib/leaflet/leaflet.css'];
+const SHELL = ['./', './index.html', './logo-atlas.png', './manifest.json', '../lib/leaflet/leaflet.js', '../lib/leaflet/leaflet.css'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('camper-') && k !== CACHE && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 async function trimTiles() {

@@ -1,2 +1,2 @@
 { "name": "Camper NZ", "short_name": "Camper", "start_url": "./", "scope": "./", "display": "standalone",
-  "background_color": "#F3F1EA", "theme_color": "#F3F1EA", "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }
+  "background_color": "#F3F1EA", "theme_color": "#F3F1EA", "icons": [{ "src": "logo-atlas.png", "sizes": "180x180", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }
