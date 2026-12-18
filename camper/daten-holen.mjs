@@ -4,7 +4,7 @@
 // Dump = amenity=sanitary_dump_station, oder ein Ort mit sanitary_dump_station=yes.
 import { writeFileSync } from 'node:fs';
 
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const QUERY = `[out:json][timeout:180];
 area["ISO3166-1"="NZ"][admin_level=2]->.nz;
 (
@@ -29,6 +29,9 @@ function classify(t) {
 }
 
 let json, last;
+// Overpass-Server sind oft überlastet: bis zu 4 Runden über alle Server, mit Pause dazwischen
+for (let runde = 0; runde < 4 && !json; runde++) {
+if (runde) await new Promise((ok) => setTimeout(ok, 45000));
 for (const url of OVERPASS) {
   try {
     const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }), headers: { 'User-Agent': 'zuzweit-camper/1 (github.com/inandoutliner/zuzweit)' } });
@@ -37,7 +40,8 @@ for (const url of OVERPASS) {
     json = JSON.parse(text);
     if (json.remark) throw new Error(`${url}: ${json.remark}`);
     break;
-  } catch (e) { last = e; console.error(String(e)); json = null; }
+  } catch (e) { last = e; console.error(String(e).slice(0, 300)); json = null; }
+}
 }
 if (!json) throw last;
 
