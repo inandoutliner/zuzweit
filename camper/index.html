@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camper 3</title>
+<title>Camper 4</title>
 <meta name="apple-mobile-web-app-title" content="Camper">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -168,7 +168,7 @@ let toastTimer = 0;
 function toast(t, ms = 3500) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms); }
 const NZ = [[-47.4, 166.3], [-34.3, 178.7]];
 const CATS = { frei: { label: 'Freedom Camping', color: '#6E8E36' }, paid: { label: 'Bezahlter Platz', color: '#1E5BC6' }, dump: { label: 'Dumpingstation', color: '#E13A3E' } };
-const KEY = 'camper-daten-v1', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos';
+const KEY = 'camper-daten-v2', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos';
 
 /* ===== Daten: OpenStreetMap, wöchentlich von der GitHub Action nach daten.json geholt ===== */
 // Auswahl der Orte und Kategorien: siehe daten-holen.mjs. Das Handy lädt nur diese eine Datei.
@@ -225,6 +225,7 @@ const renderer = L.canvas({ padding: .5, tolerance: 6 });
 function count() { const n = { frei: 0, paid: 0, dump: 0 }; for (const it of data?.items || []) for (const c of it.cats) n[c]++; return n; }
 function yes(v) { return v && v !== 'no'; }
 function popupHtml(it, cat) {
+  const tel = it.t.phone || it.t['contact:phone'];
   const t = it.t; const c = CATS[cat];
   const name = t.name || (cat === 'dump' ? 'Dumpingstation' : t.tourism === 'caravan_site' ? 'Wohnmobilplatz' : 'Campingplatz');
   const facts = [];
@@ -247,10 +248,14 @@ function popupHtml(it, cat) {
   if (yes(t.power_supply)) facts.push('Strom');
   if (t.capacity) facts.push(t.capacity + ' Plätze');
   if (t.opening_hours) facts.push('Öffnungszeiten: ' + t.opening_hours);
+  if (tel) facts.push('Telefon: ' + tel);
   const web = t.website || t['contact:website'];
+  // Google Maps sucht den Namen rund um den Punkt: Bewertungen, Fotos, Preise, Telefon
+  const gq = t.name || (cat === 'dump' ? 'dump station' : 'campground');
+  const google = `https://www.google.com/maps/search/${encodeURIComponent(gq)}/@${it.lat},${it.lon},15z`;
   return `<span class="tag" style="color:${c.color}">${esc(c.label)}</span><b>${esc(name)}</b>${t.operator ? `<br><span class="op">${esc(t.operator)}</span>` : ''}
     ${facts.length ? `<ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${t.description ? `<p style="margin:6px 0 0">${esc(t.description)}</p>` : ''}
-    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Weg hierher</button>${web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" target="_blank" rel="noopener">Website</a>` : ''}</div>`;
+    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Route</button><a href="${esc(google)}" target="_blank" rel="noopener">Google</a>${web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" target="_blank" rel="noopener">Website</a>` : ''}</div>`;
 }
 function drawPlaces() {
   for (const k in layers) layers[k].clearLayers();

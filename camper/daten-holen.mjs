@@ -14,7 +14,7 @@ area["ISO3166-1"="NZ"][admin_level=2]->.nz;
 );
 out center tags;`;
 const KEEP = ['name', 'operator', 'fee', 'charge', 'toilets', 'drinking_water', 'water_point', 'shower', 'power_supply', 'opening_hours',
-  'website', 'contact:website', 'description', 'sanitary_dump_station', 'sanitary_dump_station:fee', 'self_contained',
+  'website', 'contact:website', 'phone', 'contact:phone', 'description', 'sanitary_dump_station', 'sanitary_dump_station:fee', 'self_contained',
   'camp_site:self_contained', 'maxstay', 'tourism', 'amenity', 'capacity'];
 
 function classify(t) {
