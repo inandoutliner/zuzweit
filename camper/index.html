@@ -3,118 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camper 1</title>
+<title>Camper 2</title>
 <meta name="apple-mobile-web-app-title" content="Camper">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#F3F1EA">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:ital,wght@0,400;0,500;0,600;1,400&family=Sorts+Mill+Goudy:ital@0;1&display=swap">
 <link rel="stylesheet" href="../lib/leaflet/leaflet.css">
 <style>
 /* Camper: Stellplätze und Dumpingstationen in Neuseeland, offline auf dem Handy.
-   Farben wie Zu zweit (In And Out Liner): Blau, Orange, Butter, Tintenlinien. */
+   Atlas-Druckstil (Heinemann New Zealand Atlas, 1980er): Papier, Tinte, flache Druckfarben,
+   eckige Rahmen, keine Schatten, keine Animationen. Rot nur für die Dumpingstationen. */
 :root {
-  --bg: #f4f4f4; --paper: #ffffff; --fg: #101010; --muted: #555; --rule: #101010;
-  --accent: #0038ff; --free: #12a150; --paid: #0038ff; --dump: #ff5f04; --me: #0a84ff;
-  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --papier: #F3F1EA; --papier-vergilbt: #F1E2BF; --tinte: #1E1C1A; --tinte-weich: #4A4640; --grau-leiste: #C9C9C6;
+  --meer: #C8D1D2; --wasserschrift: #3F7EA5; --relief-gruen: #6E8E36; --relief-licht: #EFE6CC;
+  --signalrot: #E13A3E; --umschlag-blau: #1E5BC6; --umschlag-creme: #F4EFE2;
+  --frei: #6E8E36; --paid: #1E5BC6; --dump: #E13A3E;
+  --font-kopf: "Archivo Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+  --font-text: "Sorts Mill Goudy", "EB Garamond", Georgia, serif;
+  --font-karte: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --korn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .30 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #111317; --paper: #1a1d22; --fg: #ecebe6; --muted: #a3a9b1; --rule: #ecebe6; --accent: #8196ff; --paid: #6f86ff; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { font: 500 15px/1.35 var(--sans); color: var(--fg); background: var(--bg); -webkit-tap-highlight-color: transparent; overflow: hidden; }
-button { font: inherit; color: inherit; cursor: pointer; }
+body { font: 400 16px/1.35 var(--font-text); color: var(--tinte); background: var(--papier) var(--korn); -webkit-tap-highlight-color: transparent; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
+:focus-visible { outline: 2px solid var(--signalrot); outline-offset: 2px; }
 [hidden] { display: none !important; }
-#map { position: fixed; inset: 0; background: var(--bg); }
 
-/* Leiste oben: Kategorien */
-.bar { position: fixed; z-index: 1000; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
-  display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
-.chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: 20px;
-  border: 1.5px solid var(--rule); background: var(--paper); font-weight: 700; font-size: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-.chip .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
-.chip .n { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
-.chip[aria-pressed="false"] { opacity: .45; }
+/* Karte: OSM-Kacheln wie gedruckt, matt und mit dem Papier multipliziert */
+#map { position: fixed; inset: 0; background: var(--papier); }
+.leaflet-container { background: var(--papier); font-family: var(--font-karte); }
+.leaflet-tile-pane { filter: saturate(.55) sepia(.28) contrast(.9) brightness(1.03); mix-blend-mode: multiply; }
+.korn { position: fixed; inset: 0; z-index: 450; pointer-events: none; background:
+  var(--korn), radial-gradient(ellipse at center, transparent 60%, rgba(214,180,110,.30) 100%); }
+
+/* Kopf wie ein Atlasblatt: Titel, Legende, Haarlinie */
+.kopf { position: fixed; z-index: 1000; left: 0; right: 0; top: 0; background: var(--papier) var(--korn); border-bottom: 1.5px solid var(--tinte);
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; }
+.titel { display: flex; align-items: baseline; gap: 10px; }
+.titel h1 { margin: 0; font: 700 30px/.95 var(--font-kopf); letter-spacing: -.02em; filter: url(#druckkante); }
+.titel .unter { font: italic 15px/1 var(--font-text); color: var(--tinte-weich); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titel .knopf-i { align-self: center; flex: none; width: 34px; height: 34px; border: 1.5px solid var(--tinte); background: transparent;
+  font: italic 700 19px/1 var(--font-text); display: inline-flex; align-items: center; justify-content: center; }
+.legende { display: flex; gap: 6px; margin-top: 10px; }
+.chip { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 6px;
+  border: 1.5px solid var(--tinte); background: transparent; font: 700 13px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .06em; }
+.chip .dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--tinte); flex: none; }
+.chip .n { font: 500 12px/1 var(--font-karte); letter-spacing: 0; color: var(--tinte-weich); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--tinte); color: var(--papier); }
+.chip[aria-pressed="true"] .n { color: var(--grau-leiste); }
+.chip[aria-pressed="true"] .dot { border-color: var(--papier); }
 .chip[aria-pressed="false"] .dot { background: transparent !important; }
+.chip[aria-pressed="false"] { color: var(--tinte-weich); }
 
-/* Knöpfe unten */
-.dock { position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; padding: 10px 10px calc(env(safe-area-inset-bottom, 0px) + 12px);
+/* Unten: Standort und Hauptknopf */
+.dock { position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
   display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .dock > * { pointer-events: auto; }
-.row { display: flex; gap: 8px; align-items: flex-end; }
-.big { flex: 1; min-height: 52px; border: 0; border-radius: 14px; background: var(--dump); color: #fff; font-weight: 800; font-size: 16px;
-  box-shadow: 0 2px 10px rgba(0,0,0,.25); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.round { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--paper); box-shadow: 0 2px 10px rgba(0,0,0,.2);
+.row { display: flex; gap: 8px; align-items: stretch; }
+.big { flex: 1; min-height: 54px; border: 1.5px solid var(--tinte); background: var(--signalrot); color: var(--umschlag-creme);
+  font: 700 16px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .06em; }
+.round { width: 54px; min-height: 54px; border: 1.5px solid var(--tinte); background: var(--papier) var(--korn); color: var(--tinte);
   display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.round svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.round.on { background: var(--me); color: #fff; border-color: var(--me); }
+.round svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
+.round.on { background: var(--tinte); color: var(--papier); }
 
-/* Karte zur Route */
-.card { background: var(--paper); border: 1.5px solid var(--rule); border-radius: 14px; padding: 12px 14px; box-shadow: 0 2px 12px rgba(0,0,0,.2); }
-.card h2 { margin: 0 0 2px; font-size: 17px; }
-.card p { margin: 0; color: var(--muted); }
-.card .km { font-size: 22px; font-weight: 800; color: var(--fg); font-variant-numeric: tabular-nums; }
-.card .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.card .acts a, .card .acts button { flex: 1; min-height: 42px; border-radius: 10px; border: 1.5px solid var(--rule); background: var(--paper);
-  color: var(--fg); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; white-space: nowrap; }
-.card .acts a.go { background: var(--dump); border-color: var(--dump); color: #fff; }
+/* Blätter: Route, Daten */
+.card { background: var(--papier) var(--korn); border: 1.5px solid var(--tinte); padding: 12px 14px 14px; }
+.card h2 { margin: 0 0 4px; font: 700 21px/1 var(--font-kopf); letter-spacing: -.02em; }
+.card .marke { font: 600 11px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .08em; color: var(--signalrot); display: block; margin-bottom: 5px; }
+.card p { margin: 0; font: 400 16px/1.38 var(--font-text); }
+.card .km { font: 600 30px/1 var(--font-kopf); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.card .wie { font: italic 15px/1 var(--font-text); color: var(--tinte-weich); }
+.card .acts { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.card .acts a, .card .acts button { flex: 1; min-height: 42px; border: 1.5px solid var(--tinte); background: transparent; color: var(--tinte);
+  font: 700 13px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .06em; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; white-space: nowrap; }
+.card .acts .go { background: var(--tinte); color: var(--papier); }
+.card .quelle { font: italic 13px/1.3 var(--font-text); color: var(--tinte-weich); text-align: right; margin-top: 8px; }
 
 /* Hinweis / Laden */
-.toast { position: fixed; z-index: 1100; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 64px); transform: translateX(-50%); max-width: calc(100% - 24px);
-  background: var(--fg); color: var(--bg); padding: 10px 14px; border-radius: 12px; font-weight: 600; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
-.empty { position: fixed; z-index: 1050; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.25); }
-.empty .card { max-width: 380px; }
-.empty .card p { color: var(--fg); margin-top: 6px; }
+.toast { position: fixed; z-index: 1100; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 116px);
+  background: var(--tinte); color: var(--papier); padding: 10px 14px; font: italic 16px/1.3 var(--font-text); text-align: center; }
+.empty { position: fixed; z-index: 1050; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(30,28,26,.35); }
+.empty .card { max-width: 400px; background-color: var(--papier-vergilbt); padding: 18px; }
+.empty .card > div.innen { background: var(--papier) var(--korn); border: 1px solid var(--tinte); padding: 14px; }
+.empty .card p { text-align: left; hyphens: auto; }
 
-/* Leaflet-Popups und Punkte */
-.leaflet-popup-content { margin: 12px 14px; font: 500 14px/1.35 var(--sans); }
-.leaflet-popup-content b { font-size: 15px; }
-.leaflet-popup-content .tag { display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #fff; border-radius: 6px; padding: 2px 6px; margin-bottom: 4px; }
-.leaflet-popup-content ul { margin: 6px 0 0; padding-left: 18px; }
-.leaflet-popup-content .pb { display: flex; gap: 6px; margin-top: 8px; }
-.leaflet-popup-content .pb a, .leaflet-popup-content .pb button { flex: 1; text-align: center; padding: 8px 6px; border-radius: 8px; border: 1.5px solid #101010; background: #fff; color: #101010; font-weight: 700; text-decoration: none; font-size: 13px; }
-.leaflet-popup-content .pb .go { background: var(--dump); border-color: var(--dump); color: #fff; }
-.me-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--me); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 0 10px rgba(10,132,255,.6); }
-.leaflet-control-attribution { font-size: 10px; }
-.leaflet-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); }
-.info { position: fixed; z-index: 1000; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 58px); }
-.info .round { width: 40px; height: 40px; }
-.info .round svg { width: 20px; height: 20px; }
+/* Leaflet-Popups wie Kartenlegende */
+.leaflet-popup-content-wrapper { border-radius: 0; background: var(--papier) var(--korn); border: 1.5px solid var(--tinte); box-shadow: none; color: var(--tinte); }
+.leaflet-popup-tip { background: var(--tinte); box-shadow: none; }
+.leaflet-popup-content { margin: 12px 14px; font: 400 15px/1.35 var(--font-text); }
+.leaflet-popup-content .tag { display: block; font: 600 11px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+.leaflet-popup-content b { font: 700 19px/1 var(--font-kopf); letter-spacing: -.02em; }
+.leaflet-popup-content .op { font: italic 14px/1.3 var(--font-text); color: var(--tinte-weich); }
+.leaflet-popup-content ul { margin: 6px 0 0; padding-left: 0; list-style: none; font: 400 13px/1.45 var(--font-karte); }
+.leaflet-popup-content li::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 7px 1px 0; background: var(--tinte); }
+.leaflet-popup-content .pb { display: flex; gap: 6px; margin-top: 10px; }
+.leaflet-popup-content .pb a, .leaflet-popup-content .pb button { flex: 1; text-align: center; padding: 9px 6px; border: 1.5px solid var(--tinte); background: transparent; color: var(--tinte);
+  font: 700 12px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .06em; text-decoration: none; }
+.leaflet-popup-content .pb .go { background: var(--tinte); color: var(--papier); }
+.leaflet-container a.leaflet-popup-close-button { color: var(--tinte); }
+.me-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--papier); border: 2px solid var(--tinte); display: grid; place-items: center; }
+.me-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tinte); }
+.leaflet-control-attribution { font: italic 11px/1.3 var(--font-text) !important; background: rgba(243,241,234,.85) !important; color: var(--tinte-weich); }
+.leaflet-control-attribution a { color: var(--tinte); }
+.leaflet-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="druckkante"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="0.9" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
 <div id="map" role="application" aria-label="Karte"></div>
+<div class="korn" aria-hidden="true"></div>
 
-<div class="bar" id="bar">
-  <button class="chip" type="button" data-cat="frei" aria-pressed="true"><span class="dot" style="background:var(--free)"></span>Freedom<span class="n" id="n-frei"></span></button>
-  <button class="chip" type="button" data-cat="paid" aria-pressed="true"><span class="dot" style="background:var(--paid)"></span>Bezahlt<span class="n" id="n-paid"></span></button>
-  <button class="chip" type="button" data-cat="dump" aria-pressed="true"><span class="dot" style="background:var(--dump)"></span>Dump<span class="n" id="n-dump"></span></button>
-</div>
-<div class="info"><button class="round" type="button" id="btnInfo" aria-label="Daten und Stand"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button></div>
+<header class="kopf">
+  <div class="titel"><h1>Camper</h1><span class="unter">Stellplätze und Entsorgung</span><button class="knopf-i" type="button" id="btnInfo" aria-label="Daten und Stand">i</button></div>
+  <div class="legende" id="bar">
+    <button class="chip" type="button" data-cat="frei" aria-pressed="true"><span class="dot" style="background:var(--frei)"></span>Freedom<span class="n" id="n-frei"></span></button>
+    <button class="chip" type="button" data-cat="paid" aria-pressed="true"><span class="dot" style="background:var(--paid)"></span>Bezahlt<span class="n" id="n-paid"></span></button>
+    <button class="chip" type="button" data-cat="dump" aria-pressed="true"><span class="dot" style="background:var(--dump)"></span>Dump<span class="n" id="n-dump"></span></button>
+  </div>
+</header>
 
 <div class="dock">
   <div class="card" id="route" hidden>
+    <span class="marke" id="rLabel"></span>
     <h2 id="rName"></h2>
-    <p><span class="km" id="rKm"></span> <span id="rHow"></span></p>
+    <p><span class="km" id="rKm"></span> <span class="wie" id="rHow"></span></p>
     <div class="acts"><a class="go" id="rApple" href="#">Navigieren</a><a id="rGoogle" href="#">Google Maps</a><button type="button" id="rClose">Schließen</button></div>
   </div>
   <div class="row">
-    <button class="round" type="button" id="btnMe" aria-label="Meinen Standort zeigen"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button>
+    <button class="round" type="button" id="btnMe" aria-label="Meinen Standort zeigen"><svg viewBox="0 0 24 24"><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
     <button class="big" type="button" id="btnDump">Nächste Dumpingstation</button>
   </div>
 </div>
 
 <div class="empty" id="empty" hidden>
-  <div class="card">
+  <div class="card"><div class="innen">
     <h2 id="eTitle">Daten laden</h2>
     <p id="eText">Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.</p>
-    <div class="acts"><button type="button" id="eLoad">Jetzt laden</button><button type="button" id="eClose">Später</button></div>
-  </div>
+    <div class="acts"><button type="button" class="go" id="eLoad">Jetzt laden</button><button type="button" id="eClose">Später</button></div>
+    <p class="quelle">Quelle: OpenStreetMap-Mitwirkende, ODbL</p>
+  </div></div>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -127,7 +167,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let toastTimer = 0;
 function toast(t, ms = 3500) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms); }
 const NZ = [[-47.4, 166.3], [-34.3, 178.7]];
-const CATS = { frei: { label: 'Freedom Camping', color: '#12a150' }, paid: { label: 'Bezahlter Platz', color: '#0038ff' }, dump: { label: 'Dumpingstation', color: '#ff5f04' } };
+const CATS = { frei: { label: 'Freedom Camping', color: '#6E8E36' }, paid: { label: 'Bezahlter Platz', color: '#1E5BC6' }, dump: { label: 'Dumpingstation', color: '#E13A3E' } };
 const KEY = 'camper-daten-v1', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos';
 
 /* ===== Daten: OpenStreetMap über Overpass, einmal laden, dann offline ===== */
@@ -202,7 +242,7 @@ async function refresh() {
 function showEmpty() {
   $('#eTitle').textContent = data ? 'Daten' : 'Daten laden';
   $('#eText').textContent = data
-    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Orte offline gespeichert. Quelle: OpenStreetMap-Mitwirkende (ODbL). Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.`
+    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Orte offline gespeichert. Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.`
     : 'Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.';
   $('#eLoad').textContent = data ? 'Neu laden' : 'Jetzt laden';
   $('#eClose').textContent = data ? 'Schließen' : 'Später';
@@ -250,7 +290,7 @@ function popupHtml(it, cat) {
   if (t.capacity) facts.push(t.capacity + ' Plätze');
   if (t.opening_hours) facts.push('Öffnungszeiten: ' + t.opening_hours);
   const web = t.website || t['contact:website'];
-  return `<span class="tag" style="background:${c.color}">${esc(c.label)}</span><br><b>${esc(name)}</b>${t.operator ? `<br><span style="color:#555">${esc(t.operator)}</span>` : ''}
+  return `<span class="tag" style="color:${c.color}">${esc(c.label)}</span><b>${esc(name)}</b>${t.operator ? `<br><span class="op">${esc(t.operator)}</span>` : ''}
     ${facts.length ? `<ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${t.description ? `<p style="margin:6px 0 0">${esc(t.description)}</p>` : ''}
     <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Weg hierher</button>${web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" target="_blank" rel="noopener">Website</a>` : ''}</div>`;
 }
@@ -259,7 +299,7 @@ function drawPlaces() {
   for (const it of data?.items || []) {
     // pro Ort ein Punkt in der wichtigsten Kategorie, aber in allen seinen Kategorien sichtbar
     for (const cat of it.cats) {
-      const m = L.circleMarker([it.lat, it.lon], { renderer, radius: cat === 'dump' ? 7 : 6, color: '#fff', weight: 2, fillColor: CATS[cat].color, fillOpacity: 1 });
+      const m = L.circleMarker([it.lat, it.lon], { renderer, radius: cat === 'dump' ? 7 : 5.5, color: '#1E1C1A', weight: 1.5, fillColor: CATS[cat].color, fillOpacity: 1 });
       m.bindPopup(() => popupHtml(it, cat), { maxWidth: 280 });
       layers[cat].addLayer(m);
     }
@@ -286,8 +326,8 @@ function startWatch() {
     here = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
     const ll = [here.lat, here.lon];
     if (!meMarker) {
-      meCircle = L.circle(ll, { radius: here.acc, color: '#0a84ff', weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
-      meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
+      meCircle = L.circle(ll, { radius: here.acc, color: '#1E1C1A', weight: 1, dashArray: '3 3', fillColor: '#1E1C1A', fillOpacity: .06, interactive: false }).addTo(map);
+      meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
     } else { meMarker.setLatLng(ll); meCircle.setLatLng(ll).setRadius(here.acc); }
     if (firstFix || follow) { map.setView(ll, firstFix ? Math.max(map.getZoom(), 11) : map.getZoom()); firstFix = false; }
     if (pendingDump) { pendingDump = false; nearestDump(); }
@@ -355,12 +395,16 @@ async function nearestDump() {
 function showRoute(it, geo, meters, secs, label) {
   if (routeLine) routeLine.remove();
   const line = geo || [[here.lat, here.lon], [it.lat, it.lon]];
-  routeLine = L.polyline(line, geo ? { color: '#ff5f04', weight: 6, opacity: .9 } : { color: '#ff5f04', weight: 4, dashArray: '8 8' }).addTo(map);
+  routeLine = L.layerGroup([ // Tintenkontur unter der roten Linie, wie gedruckte Straße
+    L.polyline(line, { color: '#1E1C1A', weight: geo ? 8 : 6, opacity: 1, lineCap: 'butt', dashArray: geo ? null : '10 8' }),
+    L.polyline(line, { color: '#E13A3E', weight: geo ? 5 : 3, opacity: 1, lineCap: 'butt', dashArray: geo ? null : '10 8' }),
+  ]).addTo(map);
   map.closePopup();
-  map.fitBounds(routeLine.getBounds(), { paddingTopLeft: [30, 80], paddingBottomRight: [30, 200], maxZoom: 15 });
-  $('#rName').textContent = (label ? label + ': ' : '') + nameOf(it);
+  map.fitBounds(L.latLngBounds(line), { paddingTopLeft: [30, 140], paddingBottomRight: [30, 200], maxZoom: 15 });
+  $('#rLabel').textContent = label || 'Weg zu';
+  $('#rName').textContent = nameOf(it);
   $('#rKm').textContent = km(meters);
-  $('#rHow').textContent = geo ? '· ' + mins(secs) + ' Fahrt' : '· Luftlinie (offline)';
+  $('#rHow').textContent = geo ? mins(secs) + ' Fahrt' : 'Luftlinie, offline';
   const dest = `${it.lat},${it.lon}`;
   $('#rApple').href = `https://maps.apple.com/?daddr=${dest}&dirflg=d`;
   $('#rGoogle').href = `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
