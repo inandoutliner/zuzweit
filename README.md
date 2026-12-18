@@ -14,6 +14,7 @@ Online: https://inandoutliner.github.io/zuzweit/
 - `supabase-beenhere.sql` – Feld „Was war hier cool?“ für „Been here“ (ab 1020), danach einmal ausführen
 - `lib/leaflet/` – Kartenbibliothek Leaflet 1.9.4 (BSD-2-Clause, © Vladimir Agafonkin), liegt im Repo, damit sie offline läuft
 - `sw.js` – hält die App offline verfügbar (Flugzeug, Camper)
+- `camper/` – eigene Web-App „Camper“ (https://inandoutliner.github.io/zuzweit/camper/): Karte mit Freedom Camping, bezahlten Plätzen und Dumpingstationen aus OpenStreetMap, offline gespeichert, Standort und Weg zur nächsten Dumpingstation (Route über OSRM, offline Luftlinie)
 
 ## So funktioniert's
 

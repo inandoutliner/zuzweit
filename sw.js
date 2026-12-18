@@ -1,10 +1,10 @@
 /* Zu zweit: App-Hülle und Kartenkacheln offline verfügbar halten (Flugzeug, Camper).
    Die Daten selbst laufen nie über diesen Speicher. */
-const CACHE = 'zuzweit-1021';
+const CACHE = 'zuzweit-1022';
 const TILES = 'zuzweit-kacheln-osm'; // neuer Name: alte CARTO-Kacheln („API key required“) fliegen raus
 const SHELL = ['./', './index.html', './config.js', './apple-touch-icon.png', './lib/leaflet/leaflet.js', './lib/leaflet/leaflet.css'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('zuzweit-') && k !== CACHE && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 async function trimTiles() {
   const c = await caches.open(TILES); const ks = await c.keys();
   if (ks.length > 6000) await Promise.all(ks.slice(0, ks.length - 5000).map((k) => c.delete(k)));

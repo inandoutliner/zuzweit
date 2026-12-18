@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camper 1</title>
+<meta name="apple-mobile-web-app-title" content="Camper">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="../lib/leaflet/leaflet.css">
+<style>
+/* Camper: Stellplätze und Dumpingstationen in Neuseeland, offline auf dem Handy.
+   Farben wie Zu zweit (In And Out Liner): Blau, Orange, Butter, Tintenlinien. */
+:root {
+  --bg: #f4f4f4; --paper: #ffffff; --fg: #101010; --muted: #555; --rule: #101010;
+  --accent: #0038ff; --free: #12a150; --paid: #0038ff; --dump: #ff5f04; --me: #0a84ff;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111317; --paper: #1a1d22; --fg: #ecebe6; --muted: #a3a9b1; --rule: #ecebe6; --accent: #8196ff; --paid: #6f86ff; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 500 15px/1.35 var(--sans); color: var(--fg); background: var(--bg); -webkit-tap-highlight-color: transparent; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+#map { position: fixed; inset: 0; background: var(--bg); }
+
+/* Leiste oben: Kategorien */
+.bar { position: fixed; z-index: 1000; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
+  display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: 20px;
+  border: 1.5px solid var(--rule); background: var(--paper); font-weight: 700; font-size: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.chip .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+.chip .n { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="false"] { opacity: .45; }
+.chip[aria-pressed="false"] .dot { background: transparent !important; }
+
+/* Knöpfe unten */
+.dock { position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; padding: 10px 10px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.dock > * { pointer-events: auto; }
+.row { display: flex; gap: 8px; align-items: flex-end; }
+.big { flex: 1; min-height: 52px; border: 0; border-radius: 14px; background: var(--dump); color: #fff; font-weight: 800; font-size: 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.25); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.round { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--paper); box-shadow: 0 2px 10px rgba(0,0,0,.2);
+  display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.round svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.round.on { background: var(--me); color: #fff; border-color: var(--me); }
+
+/* Karte zur Route */
+.card { background: var(--paper); border: 1.5px solid var(--rule); border-radius: 14px; padding: 12px 14px; box-shadow: 0 2px 12px rgba(0,0,0,.2); }
+.card h2 { margin: 0 0 2px; font-size: 17px; }
+.card p { margin: 0; color: var(--muted); }
+.card .km { font-size: 22px; font-weight: 800; color: var(--fg); font-variant-numeric: tabular-nums; }
+.card .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.card .acts a, .card .acts button { flex: 1; min-height: 42px; border-radius: 10px; border: 1.5px solid var(--rule); background: var(--paper);
+  color: var(--fg); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; white-space: nowrap; }
+.card .acts a.go { background: var(--dump); border-color: var(--dump); color: #fff; }
+
+/* Hinweis / Laden */
+.toast { position: fixed; z-index: 1100; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 64px); transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--fg); color: var(--bg); padding: 10px 14px; border-radius: 12px; font-weight: 600; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.empty { position: fixed; z-index: 1050; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.25); }
+.empty .card { max-width: 380px; }
+.empty .card p { color: var(--fg); margin-top: 6px; }
+
+/* Leaflet-Popups und Punkte */
+.leaflet-popup-content { margin: 12px 14px; font: 500 14px/1.35 var(--sans); }
+.leaflet-popup-content b { font-size: 15px; }
+.leaflet-popup-content .tag { display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #fff; border-radius: 6px; padding: 2px 6px; margin-bottom: 4px; }
+.leaflet-popup-content ul { margin: 6px 0 0; padding-left: 18px; }
+.leaflet-popup-content .pb { display: flex; gap: 6px; margin-top: 8px; }
+.leaflet-popup-content .pb a, .leaflet-popup-content .pb button { flex: 1; text-align: center; padding: 8px 6px; border-radius: 8px; border: 1.5px solid #101010; background: #fff; color: #101010; font-weight: 700; text-decoration: none; font-size: 13px; }
+.leaflet-popup-content .pb .go { background: var(--dump); border-color: var(--dump); color: #fff; }
+.me-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--me); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 0 10px rgba(10,132,255,.6); }
+.leaflet-control-attribution { font-size: 10px; }
+.leaflet-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); }
+.info { position: fixed; z-index: 1000; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 58px); }
+.info .round { width: 40px; height: 40px; }
+.info .round svg { width: 20px; height: 20px; }
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Karte"></div>
+
+<div class="bar" id="bar">
+  <button class="chip" type="button" data-cat="frei" aria-pressed="true"><span class="dot" style="background:var(--free)"></span>Freedom<span class="n" id="n-frei"></span></button>
+  <button class="chip" type="button" data-cat="paid" aria-pressed="true"><span class="dot" style="background:var(--paid)"></span>Bezahlt<span class="n" id="n-paid"></span></button>
+  <button class="chip" type="button" data-cat="dump" aria-pressed="true"><span class="dot" style="background:var(--dump)"></span>Dump<span class="n" id="n-dump"></span></button>
+</div>
+<div class="info"><button class="round" type="button" id="btnInfo" aria-label="Daten und Stand"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button></div>
+
+<div class="dock">
+  <div class="card" id="route" hidden>
+    <h2 id="rName"></h2>
+    <p><span class="km" id="rKm"></span> <span id="rHow"></span></p>
+    <div class="acts"><a class="go" id="rApple" href="#">Navigieren</a><a id="rGoogle" href="#">Google Maps</a><button type="button" id="rClose">Schließen</button></div>
+  </div>
+  <div class="row">
+    <button class="round" type="button" id="btnMe" aria-label="Meinen Standort zeigen"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button>
+    <button class="big" type="button" id="btnDump">Nächste Dumpingstation</button>
+  </div>
+</div>
+
+<div class="empty" id="empty" hidden>
+  <div class="card">
+    <h2 id="eTitle">Daten laden</h2>
+    <p id="eText">Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.</p>
+    <div class="acts"><button type="button" id="eLoad">Jetzt laden</button><button type="button" id="eClose">Später</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="../lib/leaflet/leaflet.js"></script>
+<script>
+'use strict';
+/* ===== Grundlagen ===== */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let toastTimer = 0;
+function toast(t, ms = 3500) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms); }
+const NZ = [[-47.4, 166.3], [-34.3, 178.7]];
+const CATS = { frei: { label: 'Freedom Camping', color: '#12a150' }, paid: { label: 'Bezahlter Platz', color: '#0038ff' }, dump: { label: 'Dumpingstation', color: '#ff5f04' } };
+const KEY = 'camper-daten-v1', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos';
+
+/* ===== Daten: OpenStreetMap über Overpass, einmal laden, dann offline ===== */
+// Freedom = Platz ohne Gebühr (fee=no). Bezahlt = alle anderen Plätze (auch ohne Angabe).
+// Dump = amenity=sanitary_dump_station, oder ein Platz/Tankstelle mit sanitary_dump_station=yes.
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const QUERY = `[out:json][timeout:120];
+area["ISO3166-1"="NZ"][admin_level=2]->.nz;
+(
+  nwr["amenity"="sanitary_dump_station"](area.nz);
+  nwr["sanitary_dump_station"]["sanitary_dump_station"!="no"](area.nz);
+  nwr["tourism"~"^(camp_site|caravan_site)$"](area.nz);
+);
+out center tags;`;
+const KEEP = ['name', 'operator', 'fee', 'charge', 'toilets', 'drinking_water', 'water_point', 'shower', 'power_supply', 'opening_hours',
+  'website', 'contact:website', 'phone', 'description', 'access', 'sanitary_dump_station', 'sanitary_dump_station:fee', 'self_contained',
+  'camp_site:self_contained', 'maxstay', 'motorhome', 'caravans', 'tents', 'tourism', 'amenity', 'capacity'];
+
+function classify(t) {
+  const out = [];
+  if (t.access === 'private' || t.access === 'no') return out;
+  const dump = t.amenity === 'sanitary_dump_station' || (t.sanitary_dump_station && t.sanitary_dump_station !== 'no');
+  if (dump) out.push('dump');
+  if (t.tourism === 'camp_site' || t.tourism === 'caravan_site') {
+    const noCars = t.backcountry === 'yes' || t.motorhome === 'no' || (t.caravans === 'no' && t.tourism === 'camp_site');
+    if (!noCars) out.push(t.fee === 'no' ? 'frei' : 'paid');
+  }
+  return out;
+}
+function compact(json) {
+  const items = [];
+  for (const e of json.elements || []) {
+    const t = e.tags || {}; const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
+    if (lat == null || lon == null) continue;
+    const cats = classify(t); if (!cats.length) continue;
+    const k = {}; for (const n of KEEP) if (t[n]) k[n] = t[n];
+    items.push({ id: e.type[0] + e.id, lat: +lat.toFixed(5), lon: +lon.toFixed(5), cats, t: k });
+  }
+  return items;
+}
+async function download() {
+  let last;
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }) });
+      if (!r.ok) throw new Error('Server antwortet ' + r.status);
+      const items = compact(await r.json());
+      if (!items.length) throw new Error('keine Orte erhalten');
+      return items;
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('Laden fehlgeschlagen');
+}
+function loadLocal() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
+let data = loadLocal(); // { stand: ISO, items: [...] }
+
+async function refresh() {
+  $('#empty').hidden = true;
+  if (!navigator.onLine) { toast('Kein Netz. Bitte mit WLAN oder Mobilfunk erneut versuchen.'); if (!data) showEmpty(); return; }
+  toast('Lade Stellplätze und Dumpingstationen …', 120000);
+  try {
+    const items = await download();
+    data = { stand: new Date().toISOString(), items };
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { toast('Zu wenig Speicher, Daten nur bis zum Schließen da.'); }
+    drawPlaces();
+    const n = count(); toast(`Geladen: ${n.frei} Freedom, ${n.paid} bezahlt, ${n.dump} Dump. Jetzt offline da.`);
+  } catch (e) {
+    toast('Laden ging nicht: ' + e.message + '. Später erneut versuchen.', 6000);
+    if (!data) showEmpty();
+  }
+}
+function showEmpty() {
+  $('#eTitle').textContent = data ? 'Daten' : 'Daten laden';
+  $('#eText').textContent = data
+    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Orte offline gespeichert. Quelle: OpenStreetMap-Mitwirkende (ODbL). Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.`
+    : 'Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.';
+  $('#eLoad').textContent = data ? 'Neu laden' : 'Jetzt laden';
+  $('#eClose').textContent = data ? 'Schließen' : 'Später';
+  $('#empty').hidden = false;
+}
+$('#eLoad').addEventListener('click', refresh);
+$('#eClose').addEventListener('click', () => { $('#empty').hidden = true; });
+$('#btnInfo').addEventListener('click', showEmpty);
+
+/* ===== Karte ===== */
+const map = L.map('map', { zoomControl: false, preferCanvas: true, maxBounds: [[-53, 160], [-28, 185]], maxBoundsViscosity: .8, minZoom: 4 });
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' }).addTo(map);
+map.attributionControl.setPrefix(false);
+const lastView = (() => { try { return JSON.parse(localStorage.getItem(KEY_POS)); } catch { return null; } })();
+if (lastView) map.setView([lastView.lat, lastView.lon], lastView.z); else map.fitBounds(NZ);
+map.on('moveend', () => { const c = map.getCenter(); localStorage.setItem(KEY_POS, JSON.stringify({ lat: c.lat, lon: c.lng, z: map.getZoom() })); });
+
+const layers = { frei: L.layerGroup(), paid: L.layerGroup(), dump: L.layerGroup() };
+let show = (() => { try { return { frei: true, paid: true, dump: true, ...JSON.parse(localStorage.getItem(KEY_SHOW)) }; } catch { return { frei: true, paid: true, dump: true }; } })();
+const renderer = L.canvas({ padding: .5, tolerance: 6 });
+
+function count() { const n = { frei: 0, paid: 0, dump: 0 }; for (const it of data?.items || []) for (const c of it.cats) n[c]++; return n; }
+function yes(v) { return v && v !== 'no'; }
+function popupHtml(it, cat) {
+  const t = it.t; const c = CATS[cat];
+  const name = t.name || (cat === 'dump' ? 'Dumpingstation' : t.tourism === 'caravan_site' ? 'Wohnmobilplatz' : 'Campingplatz');
+  const facts = [];
+  if (cat === 'dump') {
+    const f = t['sanitary_dump_station:fee'] || (t.amenity === 'sanitary_dump_station' ? t.fee : '');
+    if (f) facts.push(f === 'no' ? 'Entleeren kostenlos' : f === 'yes' ? 'Entleeren kostet' : 'Gebühr: ' + f);
+    if (t.sanitary_dump_station === 'customers') facts.push('nur für Gäste/Kunden');
+    if (it.cats.includes('frei') || it.cats.includes('paid')) facts.push('auf einem Campingplatz');
+  } else {
+    if (t.fee === 'no') facts.push('kostenlos');
+    else if (t.fee === 'yes') facts.push('kostet' + (t.charge ? ': ' + t.charge : ''));
+    else facts.push('Gebühr nicht angegeben');
+    if (yes(t.self_contained) || yes(t['camp_site:self_contained'])) facts.push('nur self-contained');
+    if (t.maxstay) facts.push('max. ' + t.maxstay);
+    if (it.cats.includes('dump')) facts.push('mit Dumpingstation');
+  }
+  if (yes(t.toilets)) facts.push('Toiletten');
+  if (yes(t.drinking_water) || yes(t.water_point)) facts.push('Trinkwasser');
+  if (yes(t.shower)) facts.push('Duschen');
+  if (yes(t.power_supply)) facts.push('Strom');
+  if (t.capacity) facts.push(t.capacity + ' Plätze');
+  if (t.opening_hours) facts.push('Öffnungszeiten: ' + t.opening_hours);
+  const web = t.website || t['contact:website'];
+  return `<span class="tag" style="background:${c.color}">${esc(c.label)}</span><br><b>${esc(name)}</b>${t.operator ? `<br><span style="color:#555">${esc(t.operator)}</span>` : ''}
+    ${facts.length ? `<ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${t.description ? `<p style="margin:6px 0 0">${esc(t.description)}</p>` : ''}
+    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Weg hierher</button>${web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" target="_blank" rel="noopener">Website</a>` : ''}</div>`;
+}
+function drawPlaces() {
+  for (const k in layers) layers[k].clearLayers();
+  for (const it of data?.items || []) {
+    // pro Ort ein Punkt in der wichtigsten Kategorie, aber in allen seinen Kategorien sichtbar
+    for (const cat of it.cats) {
+      const m = L.circleMarker([it.lat, it.lon], { renderer, radius: cat === 'dump' ? 7 : 6, color: '#fff', weight: 2, fillColor: CATS[cat].color, fillOpacity: 1 });
+      m.bindPopup(() => popupHtml(it, cat), { maxWidth: 280 });
+      layers[cat].addLayer(m);
+    }
+  }
+  const n = count(); for (const k in n) $('#n-' + k).textContent = data ? n[k] : '';
+  applyShow();
+}
+function applyShow() {
+  // Reihenfolge: Dump zuletzt, damit die orangen Punkte oben liegen
+  for (const k of ['paid', 'frei', 'dump']) { if (show[k]) { layers[k].remove(); layers[k].addTo(map); } else layers[k].remove(); }
+  document.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', !!show[b.dataset.cat]));
+}
+$('#bar').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  show[b.dataset.cat] = !show[b.dataset.cat]; localStorage.setItem(KEY_SHOW, JSON.stringify(show)); applyShow();
+});
+
+/* ===== Mein Standort ===== */
+let here = null, follow = false, meMarker = null, meCircle = null, watchId = null, firstFix = true;
+function startWatch() {
+  if (!('geolocation' in navigator)) { toast('Standort wird hier nicht unterstützt.'); return; }
+  if (watchId != null) return;
+  watchId = navigator.geolocation.watchPosition((p) => {
+    here = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+    const ll = [here.lat, here.lon];
+    if (!meMarker) {
+      meCircle = L.circle(ll, { radius: here.acc, color: '#0a84ff', weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
+      meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
+    } else { meMarker.setLatLng(ll); meCircle.setLatLng(ll).setRadius(here.acc); }
+    if (firstFix || follow) { map.setView(ll, firstFix ? Math.max(map.getZoom(), 11) : map.getZoom()); firstFix = false; }
+    if (pendingDump) { pendingDump = false; nearestDump(); }
+  }, (err) => {
+    watchId = null; pendingDump = false;
+    toast(err.code === 1 ? 'Standort ist nicht erlaubt. In den Einstellungen für Safari den Standort erlauben.' : 'Standort gerade nicht verfügbar.', 5000);
+  }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
+}
+$('#btnMe').addEventListener('click', () => {
+  startWatch(); follow = !follow || !here; $('#btnMe').classList.toggle('on', follow);
+  if (here) map.setView([here.lat, here.lon], Math.max(map.getZoom(), 13));
+});
+map.on('dragstart', () => { follow = false; $('#btnMe').classList.remove('on'); });
+
+/* ===== Weg zur nächsten Dumpingstation ===== */
+// Online: echte Straßenroute (OSRM), unter den 6 Luftlinie-nächsten die mit der kürzesten Fahrzeit.
+// Offline: Luftlinie zur nächsten Station, gestrichelt.
+const OSRM = 'https://router.project-osrm.org';
+let routeLine = null, pendingDump = false;
+function dist(a, b) { // Meter, Haversine
+  const R = 6371000, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const km = (m) => m < 1000 ? Math.round(m) + ' m' : (m < 20000 ? (m / 1000).toFixed(1).replace('.', ',') : Math.round(m / 1000)) + ' km';
+const mins = (s) => s < 3600 ? Math.max(1, Math.round(s / 60)) + ' Min.' : Math.floor(s / 3600) + ' Std. ' + Math.round((s % 3600) / 60) + ' Min.';
+async function osrm(path) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+  try { const r = await fetch(OSRM + path, { signal: ctl.signal }); if (!r.ok) throw new Error(r.status); const j = await r.json(); if (j.code !== 'Ok') throw new Error(j.code); return j; }
+  finally { clearTimeout(tm); }
+}
+function nameOf(it) { return it.t.name || (it.cats.includes('dump') ? 'Dumpingstation' : 'Campingplatz'); }
+async function routeTo(it, label) {
+  if (!here) { toast('Warte auf deinen Standort …'); startWatch(); return; }
+  const ll = (p) => `${p.lon},${p.lat}`;
+  let geo = null, meters = dist(here, it), secs = null;
+  if (navigator.onLine) {
+    try {
+      const j = await osrm(`/route/v1/driving/${ll(here)};${ll(it)}?overview=full&geometries=geojson`);
+      geo = j.routes[0].geometry.coordinates.map(([x, y]) => [y, x]); meters = j.routes[0].distance; secs = j.routes[0].duration;
+    } catch { /* offline weiter */ }
+  }
+  showRoute(it, geo, meters, secs, label);
+}
+async function nearestDump() {
+  if (!data) { showEmpty(); return; }
+  if (!here) { pendingDump = true; toast('Suche deinen Standort …'); startWatch(); return; }
+  const dumps = data.items.filter((it) => it.cats.includes('dump'))
+    .map((it) => ({ it, d: dist(here, it) })).sort((a, b) => a.d - b.d).slice(0, 6);
+  if (!dumps.length) { toast('Keine Dumpingstation in den Daten.'); return; }
+  if (!show.dump) { show.dump = true; localStorage.setItem(KEY_SHOW, JSON.stringify(show)); applyShow(); }
+  let best = dumps[0].it;
+  if (navigator.onLine && dumps.length > 1) {
+    toast('Suche den kürzesten Weg …', 15000);
+    try { // Fahrzeit zu allen Kandidaten auf einmal, die schnellste gewinnt
+      const coords = [here, ...dumps.map((x) => x.it)].map((p) => `${p.lon},${p.lat}`).join(';');
+      const j = await osrm(`/table/v1/driving/${coords}?sources=0&annotations=duration`);
+      let bi = -1, bs = Infinity; j.durations[0].slice(1).forEach((s, i) => { if (s != null && s < bs) { bs = s; bi = i; } });
+      if (bi >= 0) best = dumps[bi].it;
+    } catch { /* Luftlinie reicht */ }
+    $('#toast').hidden = true;
+  }
+  routeTo(best, 'Nächste Dumpingstation');
+}
+function showRoute(it, geo, meters, secs, label) {
+  if (routeLine) routeLine.remove();
+  const line = geo || [[here.lat, here.lon], [it.lat, it.lon]];
+  routeLine = L.polyline(line, geo ? { color: '#ff5f04', weight: 6, opacity: .9 } : { color: '#ff5f04', weight: 4, dashArray: '8 8' }).addTo(map);
+  map.closePopup();
+  map.fitBounds(routeLine.getBounds(), { paddingTopLeft: [30, 80], paddingBottomRight: [30, 200], maxZoom: 15 });
+  $('#rName').textContent = (label ? label + ': ' : '') + nameOf(it);
+  $('#rKm').textContent = km(meters);
+  $('#rHow').textContent = geo ? '· ' + mins(secs) + ' Fahrt' : '· Luftlinie (offline)';
+  const dest = `${it.lat},${it.lon}`;
+  $('#rApple').href = `https://maps.apple.com/?daddr=${dest}&dirflg=d`;
+  $('#rGoogle').href = `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+  $('#route').hidden = false;
+}
+$('#rClose').addEventListener('click', () => { $('#route').hidden = true; if (routeLine) { routeLine.remove(); routeLine = null; } });
+$('#btnDump').addEventListener('click', nearestDump);
+map.on('popupopen', (e) => {
+  const b = e.popup.getElement().querySelector('[data-route]'); if (!b) return;
+  b.addEventListener('click', () => { const it = data.items.find((x) => x.id === b.dataset.route); if (it) routeTo(it, ''); });
+});
+
+/* ===== Start ===== */
+drawPlaces();
+if (!data) showEmpty();
+else if (Date.now() - new Date(data.stand) > 30 * 864e5 && navigator.onLine) toast('Daten sind über 30 Tage alt. Über (i) neu laden.', 5000);
+startWatch();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
