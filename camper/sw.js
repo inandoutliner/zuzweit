@@ -1,5 +1,5 @@
 /* Camper: App und Kartenkacheln offline verfügbar halten. Die Orte liegen im localStorage der Seite. */
-const CACHE = 'camper-1';
+const CACHE = 'camper-2';
 const TILES = 'camper-kacheln-osm';
 const SHELL = ['./', './index.html', './icon.png', './manifest.json', '../lib/leaflet/leaflet.js', '../lib/leaflet/leaflet.css'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -17,6 +17,10 @@ self.addEventListener('fetch', (e) => {
       if (n.ok || n.type === 'opaque') { c.put(req, n.clone()); if (++puts % 200 === 0) trimTiles(); }
       return n;
     }))));
+    return;
+  }
+  if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {   // Schriften: erst Speicher
+    e.respondWith(caches.match(req).then((r) => r || fetch(req).then((n) => { const c = n.clone(); caches.open(CACHE).then((k) => k.put(req, c)); return n; })));
     return;
   }
   if (url.origin !== location.origin) return;                // Overpass, Routen: nie zwischenspeichern
