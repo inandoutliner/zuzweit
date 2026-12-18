@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camper 2</title>
+<title>Camper 3</title>
 <meta name="apple-mobile-web-app-title" content="Camper">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F3F1EA">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="logo-atlas.png">
+<link rel="icon" type="image/png" href="logo-atlas.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,56 +170,14 @@ const NZ = [[-47.4, 166.3], [-34.3, 178.7]];
 const CATS = { frei: { label: 'Freedom Camping', color: '#6E8E36' }, paid: { label: 'Bezahlter Platz', color: '#1E5BC6' }, dump: { label: 'Dumpingstation', color: '#E13A3E' } };
 const KEY = 'camper-daten-v1', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos';
 
-/* ===== Daten: OpenStreetMap über Overpass, einmal laden, dann offline ===== */
-// Freedom = Platz ohne Gebühr (fee=no). Bezahlt = alle anderen Plätze (auch ohne Angabe).
-// Dump = amenity=sanitary_dump_station, oder ein Platz/Tankstelle mit sanitary_dump_station=yes.
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-const QUERY = `[out:json][timeout:120];
-area["ISO3166-1"="NZ"][admin_level=2]->.nz;
-(
-  nwr["amenity"="sanitary_dump_station"](area.nz);
-  nwr["sanitary_dump_station"]["sanitary_dump_station"!="no"](area.nz);
-  nwr["tourism"~"^(camp_site|caravan_site)$"](area.nz);
-);
-out center tags;`;
-const KEEP = ['name', 'operator', 'fee', 'charge', 'toilets', 'drinking_water', 'water_point', 'shower', 'power_supply', 'opening_hours',
-  'website', 'contact:website', 'phone', 'description', 'access', 'sanitary_dump_station', 'sanitary_dump_station:fee', 'self_contained',
-  'camp_site:self_contained', 'maxstay', 'motorhome', 'caravans', 'tents', 'tourism', 'amenity', 'capacity'];
-
-function classify(t) {
-  const out = [];
-  if (t.access === 'private' || t.access === 'no') return out;
-  const dump = t.amenity === 'sanitary_dump_station' || (t.sanitary_dump_station && t.sanitary_dump_station !== 'no');
-  if (dump) out.push('dump');
-  if (t.tourism === 'camp_site' || t.tourism === 'caravan_site') {
-    const noCars = t.backcountry === 'yes' || t.motorhome === 'no' || (t.caravans === 'no' && t.tourism === 'camp_site');
-    if (!noCars) out.push(t.fee === 'no' ? 'frei' : 'paid');
-  }
-  return out;
-}
-function compact(json) {
-  const items = [];
-  for (const e of json.elements || []) {
-    const t = e.tags || {}; const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
-    if (lat == null || lon == null) continue;
-    const cats = classify(t); if (!cats.length) continue;
-    const k = {}; for (const n of KEEP) if (t[n]) k[n] = t[n];
-    items.push({ id: e.type[0] + e.id, lat: +lat.toFixed(5), lon: +lon.toFixed(5), cats, t: k });
-  }
-  return items;
-}
+/* ===== Daten: OpenStreetMap, wöchentlich von der GitHub Action nach daten.json geholt ===== */
+// Auswahl der Orte und Kategorien: siehe daten-holen.mjs. Das Handy lädt nur diese eine Datei.
 async function download() {
-  let last;
-  for (const url of OVERPASS) {
-    try {
-      const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }) });
-      if (!r.ok) throw new Error('Server antwortet ' + r.status);
-      const items = compact(await r.json());
-      if (!items.length) throw new Error('keine Orte erhalten');
-      return items;
-    } catch (e) { last = e; }
-  }
-  throw last || new Error('Laden fehlgeschlagen');
+  const r = await fetch('daten.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error(r.status === 404 ? 'Daten noch nicht bereit' : 'Server antwortet ' + r.status);
+  let j; try { j = JSON.parse(await r.text()); } catch { throw new Error('Datei beschädigt'); }
+  if (!j.items?.length) throw new Error('keine Orte in der Datei');
+  return j;
 }
 function loadLocal() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
 let data = loadLocal(); // { stand: ISO, items: [...] }
@@ -229,13 +187,13 @@ async function refresh() {
   if (!navigator.onLine) { toast('Kein Netz. Bitte mit WLAN oder Mobilfunk erneut versuchen.'); if (!data) showEmpty(); return; }
   toast('Lade Stellplätze und Dumpingstationen …', 120000);
   try {
-    const items = await download();
-    data = { stand: new Date().toISOString(), items };
+    const j = await download();
+    data = { stand: j.stand, items: j.items };
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { toast('Zu wenig Speicher, Daten nur bis zum Schließen da.'); }
     drawPlaces();
     const n = count(); toast(`Geladen: ${n.frei} Freedom, ${n.paid} bezahlt, ${n.dump} Dump. Jetzt offline da.`);
   } catch (e) {
-    toast('Laden ging nicht: ' + e.message + '. Später erneut versuchen.', 6000);
+    toast('Laden ging nicht: ' + e.message + '. Später erneut versuchen.', 6000); console.error(e);
     if (!data) showEmpty();
   }
 }
@@ -419,8 +377,8 @@ map.on('popupopen', (e) => {
 
 /* ===== Start ===== */
 drawPlaces();
-if (!data) showEmpty();
-else if (Date.now() - new Date(data.stand) > 30 * 864e5 && navigator.onLine) toast('Daten sind über 30 Tage alt. Über (i) neu laden.', 5000);
+if (!data) { if (navigator.onLine) refresh(); else showEmpty(); }
+else if (Date.now() - new Date(data.stand) > 8 * 864e5 && navigator.onLine) refresh(); // die Action holt wöchentlich neue Daten
 startWatch();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
