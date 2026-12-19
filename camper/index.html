@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camper 6</title>
+<title>Camper 7</title>
 <meta name="apple-mobile-web-app-title" content="Camper">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@
   --papier: #F3F1EA; --papier-vergilbt: #F1E2BF; --tinte: #1E1C1A; --tinte-weich: #4A4640; --grau-leiste: #C9C9C6;
   --meer: #C8D1D2; --wasserschrift: #3F7EA5; --relief-gruen: #6E8E36; --relief-licht: #EFE6CC;
   --signalrot: #E13A3E; --umschlag-blau: #1E5BC6; --umschlag-creme: #F4EFE2;
-  --frei: #6E8E36; --paid: #1E5BC6; --dump: #E13A3E; --hl: #E3A72F;
+  --frei: #6E8E36; --paid: #1E5BC6; --dump: #E13A3E; --hl: #E3A72F; --weg: #9C4A1A;
   --font-kopf: "Archivo Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
   --font-text: "Sorts Mill Goudy", "EB Garamond", Georgia, serif;
   --font-karte: "Archivo", "Helvetica Neue", Arial, sans-serif;
@@ -121,6 +121,25 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 .me-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tinte); }
 .leaflet-control-attribution { font: italic 11px/1.3 var(--font-text) !important; background: rgba(243,241,234,.85) !important; color: var(--tinte-weich); }
 .leaflet-control-attribution a { color: var(--tinte); }
+/* Wandern: Filterzeile im Kopf und Filterblatt unten */
+.chip .weg { width: 16px; height: 10px; flex: none; border-top: 3px dashed var(--weg); margin-top: 6px; }
+.chip[aria-pressed="true"] .weg { border-top-color: #E9A27A; }
+.wfz { display: flex; gap: 5px; margin-top: 6px; }
+.wfz button { flex: 1; min-height: 36px; border: 1.5px solid var(--tinte); background: transparent; text-align: left; padding: 0 10px;
+  font: italic 15px/1 var(--font-text); display: flex; align-items: center; gap: 8px; }
+.wfz button b { font: 700 12px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .06em; font-style: normal; color: var(--weg); flex: none; }
+.wfz button span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#wf .gruppe { margin-top: 10px; }
+#wf .gruppe .k { font: 600 11px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .08em; color: var(--tinte-weich); margin-bottom: 5px; }
+#wf .wahl { display: flex; gap: 5px; flex-wrap: wrap; }
+#wf .wahl button { flex: 1 1 auto; min-height: 40px; border: 1.5px solid var(--tinte); background: transparent; padding: 0 8px;
+  font: 700 12px/1.1 var(--font-kopf); text-transform: uppercase; letter-spacing: .04em; }
+#wf .wahl button small { display: block; font: italic 12px/1.1 var(--font-text); text-transform: none; letter-spacing: 0; color: var(--tinte-weich); margin-top: 2px; }
+#wf .wahl button[aria-pressed="true"] { background: var(--tinte); color: var(--papier); }
+#wf .wahl button[aria-pressed="true"] small { color: var(--grau-leiste); }
+.leaflet-popup-content .foto { display: block; width: 100%; height: 120px; object-fit: cover; margin: 8px 0 2px; border: 1px solid var(--tinte); background: var(--papier-vergilbt); }
+.leaflet-popup-content .warn { margin: 8px 0 0; padding: 6px 8px; border: 1.5px solid var(--signalrot); font: 400 13px/1.35 var(--font-karte); }
+.leaflet-popup-content .warn strong { color: var(--signalrot); font-weight: 600; }
 .leaflet-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); }
 </style>
 </head>
@@ -137,7 +156,9 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
     <button class="chip" type="button" data-cat="paid" aria-pressed="true"><span class="dot" style="background:var(--paid)"></span><span class="l">Bezahlt<span class="n" id="n-paid"></span></span></button>
     <button class="chip" type="button" data-cat="dump" aria-pressed="true"><span class="dot" style="background:var(--dump)"></span><span class="l">Dump<span class="n" id="n-dump"></span></span></button>
     <button class="chip" type="button" data-cat="hl" aria-pressed="true"><svg class="stern" viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.3 3.6 1.5-7.1L1.8 9.2 9 8.4z" fill="var(--hl)" stroke="#1E1C1A" stroke-width="1.8" stroke-linejoin="miter"/></svg><span class="l">Highlights<span class="n" id="n-hl"></span></span></button>
+    <button class="chip" type="button" data-cat="weg" aria-pressed="false"><span class="weg"></span><span class="l">Wandern<span class="n" id="n-weg"></span></span></button>
   </div>
+  <div class="wfz" id="wfz" hidden><button type="button" id="wfBtn"><b>Wanderfilter</b><span id="wfSum">alle Wege</span></button></div>
 </header>
 
 <div class="dock">
@@ -146,6 +167,17 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
     <h2 id="rName"></h2>
     <p><span class="km" id="rKm"></span> <span class="wie" id="rHow"></span></p>
     <div class="acts"><a class="go" id="rApple" href="#">Navigieren</a><a id="rGoogle" href="#">Google Maps</a><button type="button" id="rClose">Schließen</button></div>
+  </div>
+  <div class="card" id="wf" hidden>
+    <span class="marke" style="color:var(--weg)">Wandern · DOC-Wege</span>
+    <h2>Welche Wege zeigen?</h2>
+    <div class="gruppe"><div class="k">Schwierigkeit</div><div class="wahl" data-g="stufe">
+      <button type="button" data-v="1" aria-pressed="false">Sehr leicht<small>breit, eben</small></button><button type="button" data-v="2" aria-pressed="false">Leicht<small>Spazierweg</small></button><button type="button" data-v="3" aria-pressed="false">Anspruchsvoll<small>Tramping</small></button><button type="button" data-v="4" aria-pressed="false">Experte<small>Route, weglos</small></button></div></div>
+    <div class="gruppe"><div class="k">Dauer</div><div class="wahl" data-g="dauer">
+      <button type="button" data-v="k" aria-pressed="false">unter 1 Std.</button><button type="button" data-v="m" aria-pressed="false">1–4 Std.</button><button type="button" data-v="l" aria-pressed="false">über 4 Std.</button><button type="button" data-v="n" aria-pressed="false">mehrtägig</button></div></div>
+    <div class="gruppe"><div class="k">Höhenmeter</div><div class="wahl" data-g="hoehe">
+      <button type="button" data-v="w" aria-pressed="false">Wenig<small>unter 300 m</small></button><button type="button" data-v="m" aria-pressed="false">Mittel<small>300–800 m</small></button><button type="button" data-v="v" aria-pressed="false">Viel<small>über 800 m</small></button></div></div>
+    <div class="acts"><button type="button" id="wfReset">Alle zeigen</button><button type="button" class="go" id="wfOk">Fertig</button></div>
   </div>
   <div class="row">
     <button class="round" type="button" id="btnMe" aria-label="Meinen Standort zeigen"><svg viewBox="0 0 24 24"><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
@@ -158,7 +190,7 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
     <h2 id="eTitle">Daten laden</h2>
     <p id="eText">Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.</p>
     <div class="acts"><button type="button" class="go" id="eLoad">Jetzt laden</button><button type="button" id="eClose">Später</button></div>
-    <p class="quelle">Quelle: OpenStreetMap-Mitwirkende, ODbL</p>
+    <p class="quelle">Quelle: OpenStreetMap-Mitwirkende, ODbL · Wanderwege: Department of Conservation, CC BY 4.0</p>
   </div></div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -173,7 +205,7 @@ let toastTimer = 0;
 function toast(t, ms = 3500) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms); }
 const NZ = [[-47.4, 166.3], [-34.3, 178.7]];
 const CATS = { frei: { label: 'Freedom Camping', color: '#6E8E36' }, paid: { label: 'Bezahlter Platz', color: '#1E5BC6' }, dump: { label: 'Dumpingstation', color: '#E13A3E' } };
-const KEY = 'camper-daten-v2', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos', KEY_HL = 'camper-highlights-v1';
+const KEY = 'camper-daten-v2', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos', KEY_HL = 'camper-highlights-v1', KEY_WF = 'camper-wanderfilter';
 // Highlights am Straßenrand: Kult-Stopps (top) immer, alle übrigen erst ab dieser Zoomstufe, sonst wird die Karte zu voll
 const HL_ZOOM = 9;
 const HL_ART = { museum: 'Museum', aussicht: 'Aussichtspunkt', wasser: 'Wasserfall', kunst: 'Kunstwerk', geschichte: 'Geschichte', attraktion: 'Sehenswürdigkeit' };
@@ -206,7 +238,7 @@ async function refresh() {
     const j = await download();
     data = { stand: j.stand, items: j.items };
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { toast('Zu wenig Speicher, Daten nur bis zum Schließen da.'); }
-    drawPlaces(); await refreshHl();
+    drawPlaces(); await refreshHl(); if (show.weg) loadWandern(true);
     const n = count(); toast(`Geladen: ${n.frei} Freedom, ${n.paid} bezahlt, ${n.dump} Dump. Jetzt offline da.`);
   } catch (e) {
     toast('Laden ging nicht: ' + e.message + '. Später erneut versuchen.', 6000); console.error(e);
@@ -216,7 +248,7 @@ async function refresh() {
 function showEmpty() {
   $('#eTitle').textContent = data ? 'Daten' : 'Daten laden';
   $('#eText').textContent = data
-    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Stellplätze${hl ? ` und ${hl.items.length} Highlights am Straßenrand` : ''} offline gespeichert. Highlights: Sterne sind Kult-Stopps, die übrigen Punkte erscheinen beim Hineinzoomen. Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.`
+    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Stellplätze${hl ? ` und ${hl.items.length} Highlights am Straßenrand` : ''} offline gespeichert. Highlights: Sterne sind Kult-Stopps, die übrigen Punkte erscheinen beim Hineinzoomen. Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.${wg ? ` Wandern: ${wg.items.length} DOC-Wege, Stand ${new Date(wg.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}, Höhenmeter aus einem Höhenmodell geschätzt. Vor dem Losgehen die DOC-Seite auf Sperrungen prüfen.` : ''}`
     : 'Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.';
   $('#eLoad').textContent = data ? 'Neu laden' : 'Jetzt laden';
   $('#eClose').textContent = data ? 'Schließen' : 'Später';
@@ -236,7 +268,7 @@ map.on('moveend', () => { const c = map.getCenter(); localStorage.setItem(KEY_PO
 
 const layers = { frei: L.layerGroup(), paid: L.layerGroup(), dump: L.layerGroup() };
 const hlTop = L.layerGroup(), hlAll = L.layerGroup();
-let show = (() => { try { return { frei: true, paid: true, dump: true, hl: true, ...JSON.parse(localStorage.getItem(KEY_SHOW)) }; } catch { return { frei: true, paid: true, dump: true, hl: true }; } })();
+let show = (() => { try { return { frei: true, paid: true, dump: true, hl: true, weg: false, ...JSON.parse(localStorage.getItem(KEY_SHOW)) }; } catch { return { frei: true, paid: true, dump: true, hl: true, weg: false }; } })();
 const renderer = L.canvas({ padding: .5 });
 
 function count() { const n = { frei: 0, paid: 0, dump: 0 }; for (const it of data?.items || []) for (const c of it.cats) n[c]++; return n; }
@@ -318,9 +350,106 @@ function drawHighlights() {
 function applyHlZoom() { if (show.hl && map.getZoom() >= HL_ZOOM) hlAll.addTo(map); else hlAll.remove(); }
 map.on('zoomend', applyHlZoom);
 
+
+/* ===== Wandern: DOC-Wege, wöchentlich von der GitHub Action nach wandern.json geholt (siehe wandern-holen.mjs) ===== */
+// Die Datei ist gut 1 MB groß, darum nicht im localStorage, sondern im Cache-Speicher des Browsers.
+const WEG_ZOOM = 10; // darunter nur Startpunkte, darüber die Linien
+const WCACHE = 'camper-wandern';
+const STUFE = { 1: 'Sehr leicht', 2: 'Leicht', 3: 'Anspruchsvoll', 4: 'Experte' };
+const DAUER = { k: 'unter 1 Std.', m: '1–4 Std.', l: 'über 4 Std.', n: 'mehrtägig' };
+let wg = null; // { stand, quelle, items }
+let wf = (() => { try { return { stufe: [], dauer: [], hoehe: [], ...JSON.parse(localStorage.getItem(KEY_WF)) }; } catch { return { stufe: [], dauer: [], hoehe: [] }; } })();
+const wegStarts = L.layerGroup(), wegLines = L.layerGroup(), wegSel = L.layerGroup();
+async function loadWandern(force) {
+  let cache = null; try { cache = await caches.open(WCACHE); } catch { /* ohne Cache-Speicher nur online */ }
+  if (!wg && cache) { try { const r = await cache.match('wandern.json'); if (r) { wg = await r.json(); drawWandern(); } } catch { /* kaputt, neu holen */ } }
+  if (!navigator.onLine || (wg && !force && Date.now() - new Date(wg.stand) < 8 * 864e5)) return;
+  try {
+    const r = await fetch('wandern.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+    const j = await r.clone().json(); if (!j.items?.length) throw new Error('leer');
+    if (cache) await cache.put('wandern.json', r);
+    wg = j; drawWandern();
+  } catch (e) { console.error('Wandern:', e); }
+}
+// Höhenmeter: der größere Wert aus Auf- und Abstieg, denn Einweg-Strecken kann man in beide Richtungen gehen
+const hm = (it) => it.auf == null ? null : Math.max(it.auf, it.ab || 0);
+const hoeheGruppe = (it) => { const h = hm(it); return h == null ? '' : h < 300 ? 'w' : h <= 800 ? 'm' : 'v'; };
+// Ohne DOC-Angabe die Dauer schätzen: 4 km/h plus 1 Std. pro 500 Höhenmeter
+function dauerSchaetzung(it) { const h = (it.km || 0) / 4 + (hm(it) || 0) / 500; return h < 1 ? 'k' : h <= 4 ? 'm' : h <= 9 ? 'l' : 'n'; }
+const dauerVon = (it) => it.dauer?.length ? it.dauer : it.km ? [dauerSchaetzung(it)] : [];
+function passt(it) {
+  if (wf.stufe.length && !wf.stufe.includes(String(it.stufe))) return false;
+  if (wf.dauer.length && !dauerVon(it).some((d) => wf.dauer.includes(d))) return false;
+  if (wf.hoehe.length && !wf.hoehe.includes(hoeheGruppe(it))) return false;
+  return true;
+}
+let wegVisible = [];
+function drawWandern() {
+  wegStarts.clearLayers(); wegLines.clearLayers();
+  wegVisible = (wg?.items || []).filter(passt);
+  for (const it of wegVisible) {
+    wegStarts.addLayer(L.circleMarker([it.lat, it.lon], { renderer, interactive: false, radius: 4, color: '#1E1C1A', weight: 1.2, fillColor: '#9C4A1A', fillOpacity: 1 }));
+    wegLines.addLayer(L.polyline(it.line, { renderer, interactive: false, color: '#9C4A1A', weight: 2.5, opacity: .95, dashArray: '7 4', lineCap: 'butt' }));
+    if (!it.bb) { let a = 90, b = 180, c = -90, d = -180; for (const s of it.line) for (const [y, x] of s) { a = Math.min(a, y); b = Math.min(b, x); c = Math.max(c, y); d = Math.max(d, x); } it.bb = L.latLngBounds([a, b], [c, d]); }
+  }
+  $('#n-weg').textContent = wg ? wegVisible.length : '';
+  const teile = [];
+  if (wf.stufe.length) teile.push(wf.stufe.map((v) => STUFE[v]).join(', '));
+  if (wf.dauer.length) teile.push(wf.dauer.map((v) => DAUER[v]).join(', '));
+  if (wf.hoehe.length) teile.push(wf.hoehe.map((v) => ({ w: 'wenig', m: 'mittel', v: 'viel' }[v])).join(', ') + ' Höhenmeter');
+  $('#wfSum').textContent = wg ? (teile.length ? `${wegVisible.length} Wege: ${teile.join(' · ')}` : `alle ${wg.items.length} Wege`) : 'Wege werden geladen …';
+  document.querySelectorAll('#wf .wahl').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', wf[g.dataset.g].includes(b.dataset.v))));
+  applyShow();
+}
+function applyWegZoom() {
+  const z = map.getZoom();
+  if (show.weg && z >= WEG_ZOOM) wegLines.addTo(map); else wegLines.remove();
+  if (show.weg) wegStarts.addTo(map); else wegStarts.remove();
+}
+map.on('zoomend', applyWegZoom);
+const FORM = { 'Loop': 'Rundweg', 'One way': 'Einfache Strecke', 'Return via same track': 'Hin und zurück auf demselben Weg' };
+function hunde(t) { const s = String(t || '').toLowerCase(); if (!s) return ''; if (/no dog/.test(s)) return 'Keine Hunde'; if (/leash|lead/.test(s)) return 'Hunde an der Leine'; if (/permit/.test(s)) return 'Hunde nur mit Genehmigung'; if (/allowed/.test(s)) return 'Hunde erlaubt'; return t; }
+function wegPopup(it) {
+  const facts = [];
+  const geschaetzt = !it.dauer?.length;
+  if (it.zeit) facts.push('Dauer: ' + it.zeit);
+  else if (dauerVon(it).length) facts.push('Dauer: ' + dauerVon(it).map((d) => DAUER[d]).join(' oder ') + (geschaetzt ? ' (geschätzt)' : ''));
+  facts.push('Länge: ' + (it.laenge || String(it.km).replace('.', ',') + ' km') + (it.form === 'Return via same track' && !it.laenge ? ' (eine Richtung)' : ''));
+  if (it.auf != null) facts.push(`Höhenmeter: ${it.auf} m hoch, ${it.ab} m runter, höchster Punkt ${it.hmax} m`);
+  if (FORM[it.form]) facts.push(FORM[it.form]);
+  if (it.rollstuhl) facts.push('Mit Rollstuhl und Kinderwagen');
+  if (hunde(it.hunde)) facts.push(hunde(it.hunde));
+  const doc = it.link || `https://www.google.com/search?q=${encodeURIComponent('site:doc.govt.nz ' + it.name)}`;
+  const google = `https://www.google.com/maps/search/${encodeURIComponent(it.name + ' track')}/@${it.lat},${it.lon},14z`;
+  const warn = (it.warn || []).map((w) => `<div class="warn"><strong>${esc(w.titel || 'Warnung')}</strong>${w.text ? '<br>' + esc(w.text) : ''}</div>`).join('');
+  return `<span class="tag" style="color:#9C4A1A">Wanderweg${it.stufe ? ' · ' + esc(STUFE[it.stufe]) : ''}</span><b>${esc(it.name)}</b>${it.ort ? `<br><span class="op">${esc(it.ort)}</span>` : it.art ? `<br><span class="op">${esc(it.art)}</span>` : ''}
+    ${it.foto && /^https:/.test(it.foto) ? `<img class="foto" src="${esc(it.foto)}" alt="" loading="lazy">` : ''}
+    ${it.txt ? `<p class="txt">${esc(it.txt)}</p>` : ''}${warn}
+    <ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Zum Start</button><a href="${esc(doc)}" rel="noopener">DOC</a><a href="${esc(google)}" rel="noopener">Google</a></div>`;
+}
+function markWeg(it) {
+  wegSel.clearLayers();
+  wegSel.addLayer(L.polyline(it.line, { interactive: false, color: '#1E1C1A', weight: 8, opacity: 1, lineCap: 'butt' }));
+  wegSel.addLayer(L.polyline(it.line, { interactive: false, color: '#E9A27A', weight: 4, opacity: 1, lineCap: 'butt' }));
+  wegSel.addTo(map);
+}
+map.on('popupclose', () => wegSel.clearLayers());
+$('#wfBtn').addEventListener('click', () => { $('#wf').hidden = !$('#wf').hidden; });
+$('#wfOk').addEventListener('click', () => { $('#wf').hidden = true; });
+$('#wfReset').addEventListener('click', () => { wf = { stufe: [], dauer: [], hoehe: [] }; localStorage.setItem(KEY_WF, JSON.stringify(wf)); drawWandern(); });
+$('#wf').addEventListener('click', (e) => {
+  const b = e.target.closest('.wahl button'); if (!b) return;
+  const g = b.parentElement.dataset.g, v = b.dataset.v;
+  wf[g] = wf[g].includes(v) ? wf[g].filter((x) => x !== v) : [...wf[g], v];
+  localStorage.setItem(KEY_WF, JSON.stringify(wf)); drawWandern();
+});
+
 function applyShow() {
   // Reihenfolge: Highlights zuerst, Dump zuletzt, damit die roten Punkte oben liegen
   hlAll.remove(); applyHlZoom();
+  wegLines.remove(); wegStarts.remove(); applyWegZoom(); // Wege ganz unten
+  $('#wfz').hidden = !show.weg; if (!show.weg) $('#wf').hidden = true;
   for (const k of ['paid', 'frei', 'dump']) { if (show[k]) { layers[k].remove(); layers[k].addTo(map); } else layers[k].remove(); }
   if (show.hl) hlTop.addTo(map); else hlTop.remove();
   document.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', !!show[b.dataset.cat]));
@@ -328,6 +457,7 @@ function applyShow() {
 $('#bar').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b) return;
   show[b.dataset.cat] = !show[b.dataset.cat]; localStorage.setItem(KEY_SHOW, JSON.stringify(show)); applyShow();
+  if (b.dataset.cat === 'weg' && show.weg && !wg) loadWandern();
 });
 
 /* ===== Mein Standort ===== */
@@ -427,7 +557,7 @@ $('#rClose').addEventListener('click', () => { $('#route').hidden = true; if (ro
 $('#btnDump').addEventListener('click', nearestDump);
 map.on('popupopen', (e) => {
   const b = e.popup.getElement().querySelector('[data-route]'); if (!b) return;
-  b.addEventListener('click', () => { const id = b.dataset.route; const it = data?.items.find((x) => x.id === id) || hl?.items.find((x) => x.id === id); if (it) routeTo(it, ''); });
+  b.addEventListener('click', () => { const id = b.dataset.route; const it = data?.items.find((x) => x.id === id) || hl?.items.find((x) => x.id === id) || wg?.items.find((x) => x.id === id); if (it) routeTo(it, it.line ? 'Zum Start von' : ''); });
 });
 
 /* ===== Punkte antippen =====
@@ -445,9 +575,29 @@ function tapAt(pt) {
     const q = map.latLngToContainerPoint([c.it.lat, c.it.lon]); const d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
     if (d < bd || (d === bd && best && c.prio > best.prio)) { bd = d; best = c; }
   }
+  // Wanderwege: Abstand zur Linie (ab WEG_ZOOM) bzw. zum Startpunkt; Punkte gewinnen bei Gleichstand
+  if (show.weg && wg) {
+    const z = map.getZoom(), view = map.getBounds().pad(.1);
+    for (const it of wegVisible) {
+      if (!view.intersects(it.bb)) continue;
+      const q = map.latLngToContainerPoint([it.lat, it.lon]); let d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
+      if (z >= WEG_ZOOM) for (const s of it.line) {
+        let p0 = map.latLngToContainerPoint(s[0]);
+        for (let i = 1; i < s.length; i++) {
+          const p1 = map.latLngToContainerPoint(s[i]), dx = p1.x - p0.x, dy = p1.y - p0.y, l2 = dx * dx + dy * dy;
+          const t = l2 ? Math.max(0, Math.min(1, ((pt.x - p0.x) * dx + (pt.y - p0.y) * dy) / l2)) : 0;
+          d = Math.min(d, (p0.x + t * dx - pt.x) ** 2 + (p0.y + t * dy - pt.y) ** 2); p0 = p1;
+        }
+      }
+      d += 40; // Linien knapp hinter Punkten
+      if (d < bd) { bd = d; best = { it, html: () => wegPopup(it), weg: true, at: z >= WEG_ZOOM ? map.containerPointToLatLng(pt) : null }; }
+    }
+  }
   if (!best) { map.closePopup(); return; }
-  L.popup({ maxWidth: 280, offset: [0, -4], autoPanPaddingTopLeft: [10, 140], autoPanPaddingBottomRight: [10, 90] })
-    .setLatLng([best.it.lat, best.it.lon]).setContent(best.html()).openOn(map);
+
+  L.popup({ maxWidth: 280, offset: [0, -4], autoPanPaddingTopLeft: [10, show.weg ? 180 : 140], autoPanPaddingBottomRight: [10, 90] })
+    .setLatLng(best.at || [best.it.lat, best.it.lon]).setContent(best.html()).openOn(map);
+  if (best.weg) markWeg(best.it); // nach openOn, denn das Schließen des alten Popups leert die Markierung
 }
 (() => {
   const el = map.getContainer(); let down = null, many = false;
@@ -462,7 +612,8 @@ function tapAt(pt) {
 })();
 
 /* ===== Start ===== */
-drawPlaces(); drawHighlights();
+drawPlaces(); drawHighlights(); drawWandern();
+if (show.weg) loadWandern();
 if (data && navigator.onLine && (!hl || Date.now() - new Date(hl.stand) > 8 * 864e5)) refreshHl();
 if (!data) { if (navigator.onLine) refresh(); else showEmpty(); }
 else if (Date.now() - new Date(data.stand) > 8 * 864e5 && navigator.onLine) refresh(); // die Action holt wöchentlich neue Daten
