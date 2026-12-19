@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camper 4</title>
+<title>Camper 5</title>
 <meta name="apple-mobile-web-app-title" content="Camper">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@
   --papier: #F3F1EA; --papier-vergilbt: #F1E2BF; --tinte: #1E1C1A; --tinte-weich: #4A4640; --grau-leiste: #C9C9C6;
   --meer: #C8D1D2; --wasserschrift: #3F7EA5; --relief-gruen: #6E8E36; --relief-licht: #EFE6CC;
   --signalrot: #E13A3E; --umschlag-blau: #1E5BC6; --umschlag-creme: #F4EFE2;
-  --frei: #6E8E36; --paid: #1E5BC6; --dump: #E13A3E;
+  --frei: #6E8E36; --paid: #1E5BC6; --dump: #E13A3E; --hl: #E3A72F;
   --font-kopf: "Archivo Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
   --font-text: "Sorts Mill Goudy", "EB Garamond", Georgia, serif;
   --font-karte: "Archivo", "Helvetica Neue", Arial, sans-serif;
@@ -53,9 +53,12 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 .titel .unter { font: italic 15px/1 var(--font-text); color: var(--tinte-weich); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titel .knopf-i { align-self: center; flex: none; width: 34px; height: 34px; border: 1.5px solid var(--tinte); background: transparent;
   font: italic 700 19px/1 var(--font-text); display: inline-flex; align-items: center; justify-content: center; }
-.legende { display: flex; gap: 6px; margin-top: 10px; }
-.chip { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 6px;
-  border: 1.5px solid var(--tinte); background: transparent; font: 700 13px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .06em; }
+.legende { display: flex; gap: 5px; margin-top: 10px; }
+.chip { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 0 5px;
+  border: 1.5px solid var(--tinte); background: transparent; font: 700 12px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.chip .l { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.chip .stern { width: 15px; height: 15px; flex: none; }
+.chip[aria-pressed="false"] .stern path { fill: transparent; }
 .chip .dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--tinte); flex: none; }
 .chip .n { font: 500 12px/1 var(--font-karte); letter-spacing: 0; color: var(--tinte-weich); font-variant-numeric: tabular-nums; }
 .chip[aria-pressed="true"] { background: var(--tinte); color: var(--papier); }
@@ -105,6 +108,9 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 .leaflet-popup-content .tag { display: block; font: 600 11px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
 .leaflet-popup-content b { font: 700 19px/1 var(--font-kopf); letter-spacing: -.02em; }
 .leaflet-popup-content .op { font: italic 14px/1.3 var(--font-text); color: var(--tinte-weich); }
+.leaflet-popup-content .txt { margin: 6px 0 0; }
+.hl-top { width: 28px; height: 28px; }
+.hl-top svg { width: 28px; height: 28px; display: block; }
 .leaflet-popup-content ul { margin: 6px 0 0; padding-left: 0; list-style: none; font: 400 13px/1.45 var(--font-karte); }
 .leaflet-popup-content li::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 7px 1px 0; background: var(--tinte); }
 .leaflet-popup-content .pb { display: flex; gap: 6px; margin-top: 10px; }
@@ -127,11 +133,12 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 <div class="korn" aria-hidden="true"></div>
 
 <header class="kopf">
-  <div class="titel"><h1>Camper</h1><span class="unter">Stellplätze und Entsorgung</span><button class="knopf-i" type="button" id="btnInfo" aria-label="Daten und Stand">i</button></div>
+  <div class="titel"><h1>Camper</h1><span class="unter">Stellplätze, Entsorgung, Abstecher</span><button class="knopf-i" type="button" id="btnInfo" aria-label="Daten und Stand">i</button></div>
   <div class="legende" id="bar">
-    <button class="chip" type="button" data-cat="frei" aria-pressed="true"><span class="dot" style="background:var(--frei)"></span>Freedom<span class="n" id="n-frei"></span></button>
-    <button class="chip" type="button" data-cat="paid" aria-pressed="true"><span class="dot" style="background:var(--paid)"></span>Bezahlt<span class="n" id="n-paid"></span></button>
-    <button class="chip" type="button" data-cat="dump" aria-pressed="true"><span class="dot" style="background:var(--dump)"></span>Dump<span class="n" id="n-dump"></span></button>
+    <button class="chip" type="button" data-cat="frei" aria-pressed="true"><span class="dot" style="background:var(--frei)"></span><span class="l">Freedom<span class="n" id="n-frei"></span></span></button>
+    <button class="chip" type="button" data-cat="paid" aria-pressed="true"><span class="dot" style="background:var(--paid)"></span><span class="l">Bezahlt<span class="n" id="n-paid"></span></span></button>
+    <button class="chip" type="button" data-cat="dump" aria-pressed="true"><span class="dot" style="background:var(--dump)"></span><span class="l">Dump<span class="n" id="n-dump"></span></span></button>
+    <button class="chip" type="button" data-cat="hl" aria-pressed="true"><svg class="stern" viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.3 3.6 1.5-7.1L1.8 9.2 9 8.4z" fill="var(--hl)" stroke="#1E1C1A" stroke-width="1.8" stroke-linejoin="miter"/></svg><span class="l">Highlights<span class="n" id="n-hl"></span></span></button>
   </div>
 </header>
 
@@ -168,12 +175,15 @@ let toastTimer = 0;
 function toast(t, ms = 3500) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms); }
 const NZ = [[-47.4, 166.3], [-34.3, 178.7]];
 const CATS = { frei: { label: 'Freedom Camping', color: '#6E8E36' }, paid: { label: 'Bezahlter Platz', color: '#1E5BC6' }, dump: { label: 'Dumpingstation', color: '#E13A3E' } };
-const KEY = 'camper-daten-v2', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos';
+const KEY = 'camper-daten-v2', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos', KEY_HL = 'camper-highlights-v1';
+// Highlights am Straßenrand: Kult-Stopps (top) immer, alle übrigen erst ab dieser Zoomstufe, sonst wird die Karte zu voll
+const HL_ZOOM = 9;
+const HL_ART = { museum: 'Museum', aussicht: 'Aussichtspunkt', wasser: 'Wasserfall', kunst: 'Kunstwerk', geschichte: 'Geschichte', attraktion: 'Sehenswürdigkeit' };
 
 /* ===== Daten: OpenStreetMap, wöchentlich von der GitHub Action nach daten.json geholt ===== */
 // Auswahl der Orte und Kategorien: siehe daten-holen.mjs. Das Handy lädt nur diese eine Datei.
-async function download() {
-  const r = await fetch('daten.json', { cache: 'no-cache' });
+async function download(file = 'daten.json') {
+  const r = await fetch(file, { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status === 404 ? 'Daten noch nicht bereit' : 'Server antwortet ' + r.status);
   let j; try { j = JSON.parse(await r.text()); } catch { throw new Error('Datei beschädigt'); }
   if (!j.items?.length) throw new Error('keine Orte in der Datei');
@@ -181,6 +191,14 @@ async function download() {
 }
 function loadLocal() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
 let data = loadLocal(); // { stand: ISO, items: [...] }
+let hl = (() => { try { return JSON.parse(localStorage.getItem(KEY_HL)) || null; } catch { return null; } })();
+async function refreshHl() { // eigene Datei, ein Fehler hier stört die Stellplätze nicht
+  try {
+    const j = await download('highlights.json'); hl = { stand: j.stand, items: j.items };
+    try { localStorage.setItem(KEY_HL, JSON.stringify(hl)); } catch { /* nur bis zum Schließen */ }
+    drawHighlights();
+  } catch (e) { console.error('Highlights:', e); }
+}
 
 async function refresh() {
   $('#empty').hidden = true;
@@ -190,7 +208,7 @@ async function refresh() {
     const j = await download();
     data = { stand: j.stand, items: j.items };
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { toast('Zu wenig Speicher, Daten nur bis zum Schließen da.'); }
-    drawPlaces();
+    drawPlaces(); await refreshHl();
     const n = count(); toast(`Geladen: ${n.frei} Freedom, ${n.paid} bezahlt, ${n.dump} Dump. Jetzt offline da.`);
   } catch (e) {
     toast('Laden ging nicht: ' + e.message + '. Später erneut versuchen.', 6000); console.error(e);
@@ -200,7 +218,7 @@ async function refresh() {
 function showEmpty() {
   $('#eTitle').textContent = data ? 'Daten' : 'Daten laden';
   $('#eText').textContent = data
-    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Orte offline gespeichert. Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.`
+    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Stellplätze${hl ? ` und ${hl.items.length} Highlights am Straßenrand` : ''} offline gespeichert. Highlights: Sterne sind Kult-Stopps, die übrigen Punkte erscheinen beim Hineinzoomen. Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.`
     : 'Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.';
   $('#eLoad').textContent = data ? 'Neu laden' : 'Jetzt laden';
   $('#eClose').textContent = data ? 'Schließen' : 'Später';
@@ -219,7 +237,8 @@ if (lastView) map.setView([lastView.lat, lastView.lon], lastView.z); else map.fi
 map.on('moveend', () => { const c = map.getCenter(); localStorage.setItem(KEY_POS, JSON.stringify({ lat: c.lat, lon: c.lng, z: map.getZoom() })); });
 
 const layers = { frei: L.layerGroup(), paid: L.layerGroup(), dump: L.layerGroup() };
-let show = (() => { try { return { frei: true, paid: true, dump: true, ...JSON.parse(localStorage.getItem(KEY_SHOW)) }; } catch { return { frei: true, paid: true, dump: true }; } })();
+const hlTop = L.layerGroup(), hlAll = L.layerGroup();
+let show = (() => { try { return { frei: true, paid: true, dump: true, hl: true, ...JSON.parse(localStorage.getItem(KEY_SHOW)) }; } catch { return { frei: true, paid: true, dump: true, hl: true }; } })();
 const renderer = L.canvas({ padding: .5, tolerance: 6 });
 
 function count() { const n = { frei: 0, paid: 0, dump: 0 }; for (const it of data?.items || []) for (const c of it.cats) n[c]++; return n; }
@@ -270,9 +289,44 @@ function drawPlaces() {
   const n = count(); for (const k in n) $('#n-' + k).textContent = data ? n[k] : '';
   applyShow();
 }
+/* ===== Highlights am Straßenrand ===== */
+const STERN = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.3 3.6 1.5-7.1L1.8 9.2 9 8.4z" fill="#E3A72F" stroke="#1E1C1A" stroke-width="1.6" stroke-linejoin="miter"/></svg>';
+const sternIcon = L.divIcon({ className: 'hl-top', html: STERN, iconSize: [28, 28], iconAnchor: [14, 15], popupAnchor: [0, -12] });
+function wikiUrl(w) { const m = /^([a-z-]+):(.+)$/.exec(w || ''); return m ? `https://${m[1]}.wikipedia.org/wiki/${encodeURIComponent(m[2].replace(/ /g, '_'))}` : ''; }
+function hlPopup(it) {
+  const t = it.t, name = it.name || t.name;
+  const facts = [];
+  if (t.opening_hours) facts.push('Öffnungszeiten: ' + t.opening_hours);
+  if (t.fee === 'no') facts.push('Eintritt frei'); else if (t.fee === 'yes' || t.charge) facts.push('Eintritt' + (t.charge ? ': ' + t.charge : ' kostet'));
+  const tel = t.phone || t['contact:phone']; if (tel) facts.push('Telefon: ' + tel);
+  const web = t.website || t['contact:website'], wiki = wikiUrl(t.wikipedia);
+  const google = `https://www.google.com/maps/search/${encodeURIComponent(t.name || name)}/@${it.lat},${it.lon},16z`;
+  const unter = [it.ort, it.top && t.name && t.name !== name ? t.name : ''].filter(Boolean).join(' · ');
+  return `<span class="tag" style="color:#A8741A">${esc(HL_ART[it.art] || 'Highlight')}${it.top ? ' · Kult-Stopp' : ''}</span><b>${esc(name)}</b>${unter ? `<br><span class="op">${esc(unter)}</span>` : ''}
+    ${it.txt ? `<p class="txt">${esc(it.txt)}</p>` : t.description ? `<p class="txt">${esc(t.description)}</p>` : ''}
+    ${facts.length ? `<ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Route</button><a href="${esc(google)}" target="_blank" rel="noopener">Google</a>${wiki ? `<a href="${esc(wiki)}" target="_blank" rel="noopener">Wiki</a>` : web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" target="_blank" rel="noopener">Website</a>` : ''}</div>`;
+}
+function drawHighlights() {
+  hlTop.clearLayers(); hlAll.clearLayers();
+  for (const it of hl?.items || []) {
+    const m = it.top
+      ? L.marker([it.lat, it.lon], { icon: sternIcon, zIndexOffset: 500, keyboard: false, title: it.name })
+      : L.circleMarker([it.lat, it.lon], { renderer, radius: 5, color: '#1E1C1A', weight: 1.5, fillColor: '#E3A72F', fillOpacity: 1 });
+    m.bindPopup(() => hlPopup(it), { maxWidth: 280 });
+    (it.top ? hlTop : hlAll).addLayer(m);
+  }
+  $('#n-hl').textContent = hl ? hl.items.length : '';
+  applyShow();
+}
+function applyHlZoom() { if (show.hl && map.getZoom() >= HL_ZOOM) hlAll.addTo(map); else hlAll.remove(); }
+map.on('zoomend', applyHlZoom);
+
 function applyShow() {
-  // Reihenfolge: Dump zuletzt, damit die orangen Punkte oben liegen
+  // Reihenfolge: Highlights zuerst, Dump zuletzt, damit die roten Punkte oben liegen
+  hlAll.remove(); applyHlZoom();
   for (const k of ['paid', 'frei', 'dump']) { if (show[k]) { layers[k].remove(); layers[k].addTo(map); } else layers[k].remove(); }
+  if (show.hl) hlTop.addTo(map); else hlTop.remove();
   document.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', !!show[b.dataset.cat]));
 }
 $('#bar').addEventListener('click', (e) => {
@@ -322,7 +376,7 @@ async function osrm(path) {
   try { const r = await fetch(OSRM + path, { signal: ctl.signal }); if (!r.ok) throw new Error(r.status); const j = await r.json(); if (j.code !== 'Ok') throw new Error(j.code); return j; }
   finally { clearTimeout(tm); }
 }
-function nameOf(it) { return it.t.name || (it.cats.includes('dump') ? 'Dumpingstation' : 'Campingplatz'); }
+function nameOf(it) { return it.name || it.t.name || (it.cats?.includes('dump') ? 'Dumpingstation' : 'Campingplatz'); }
 async function routeTo(it, label) {
   if (!here) { toast('Warte auf deinen Standort …'); startWatch(); return; }
   const ll = (p) => `${p.lon},${p.lat}`;
@@ -377,11 +431,12 @@ $('#rClose').addEventListener('click', () => { $('#route').hidden = true; if (ro
 $('#btnDump').addEventListener('click', nearestDump);
 map.on('popupopen', (e) => {
   const b = e.popup.getElement().querySelector('[data-route]'); if (!b) return;
-  b.addEventListener('click', () => { const it = data.items.find((x) => x.id === b.dataset.route); if (it) routeTo(it, ''); });
+  b.addEventListener('click', () => { const id = b.dataset.route; const it = data?.items.find((x) => x.id === id) || hl?.items.find((x) => x.id === id); if (it) routeTo(it, ''); });
 });
 
 /* ===== Start ===== */
-drawPlaces();
+drawPlaces(); drawHighlights();
+if (data && navigator.onLine && (!hl || Date.now() - new Date(hl.stand) > 8 * 864e5)) refreshHl();
 if (!data) { if (navigator.onLine) refresh(); else showEmpty(); }
 else if (Date.now() - new Date(data.stand) > 8 * 864e5 && navigator.onLine) refresh(); // die Action holt wöchentlich neue Daten
 startWatch();
