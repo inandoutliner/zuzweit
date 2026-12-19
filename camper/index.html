@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camper 4</title>
+<title>Camper 5</title>
 <meta name="apple-mobile-web-app-title" content="Camper">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -41,9 +41,8 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 /* Karte: OSM-Kacheln wie gedruckt, matt und mit dem Papier multipliziert */
 #map { position: fixed; inset: 0; background: var(--papier); }
 .leaflet-container { background: var(--papier); font-family: var(--font-karte); }
-.leaflet-tile-pane { filter: saturate(.55) sepia(.28) contrast(.9) brightness(1.03); mix-blend-mode: multiply; }
-.korn { position: fixed; inset: 0; z-index: 450; pointer-events: none; background:
-  var(--korn), radial-gradient(ellipse at center, transparent 60%, rgba(214,180,110,.30) 100%); }
+.leaflet-tile-pane { filter: saturate(.55) sepia(.28) contrast(.9) brightness(1.03); }
+/* kein Korn-Overlay über der Karte: auf dem iPhone schluckte es die Taps */
 
 /* Kopf wie ein Atlasblatt: Titel, Legende, Haarlinie */
 .kopf { position: fixed; z-index: 1000; left: 0; right: 0; top: 0; background: var(--papier) var(--korn); border-bottom: 1.5px solid var(--tinte);
@@ -124,7 +123,6 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
   <filter id="druckkante"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="0.9" xChannelSelector="R" yChannelSelector="G"/></filter>
 </svg>
 <div id="map" role="application" aria-label="Karte"></div>
-<div class="korn" aria-hidden="true"></div>
 
 <header class="kopf">
   <div class="titel"><h1>Camper</h1><span class="unter">Stellplätze und Entsorgung</span><button class="knopf-i" type="button" id="btnInfo" aria-label="Daten und Stand">i</button></div>
@@ -255,7 +253,7 @@ function popupHtml(it, cat) {
   const google = `https://www.google.com/maps/search/${encodeURIComponent(gq)}/@${it.lat},${it.lon},15z`;
   return `<span class="tag" style="color:${c.color}">${esc(c.label)}</span><b>${esc(name)}</b>${t.operator ? `<br><span class="op">${esc(t.operator)}</span>` : ''}
     ${facts.length ? `<ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${t.description ? `<p style="margin:6px 0 0">${esc(t.description)}</p>` : ''}
-    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Route</button><a href="${esc(google)}" target="_blank" rel="noopener">Google</a>${web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" target="_blank" rel="noopener">Website</a>` : ''}</div>`;
+    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Route</button><a href="${esc(google)}" rel="noopener">Google</a>${web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" rel="noopener">Website</a>` : ''}</div>`;
 }
 function drawPlaces() {
   for (const k in layers) layers[k].clearLayers();
