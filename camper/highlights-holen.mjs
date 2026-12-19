@@ -35,7 +35,7 @@ const TOP = [
 ];
 
 // Overpass schafft „around“ über alle Fernstraßen nicht in der Zeit. Deshalb zwei schnelle Abfragen:
-// Kandidaten (plus Kult-Stopps) und die Straßengeometrie; den Abstand rechnet das Skript selbst.
+// Kandidaten (plus Kult-Stopps, erst Umkreis, dann Name: sonst durchsucht Overpass alle Namen weltweit) und die Straßengeometrie; den Abstand rechnet das Skript selbst.
 const Q_ORTE = `[out:json][timeout:240];
 area["ISO3166-1"="NZ"][admin_level=2]->.nz;
 (
@@ -43,7 +43,7 @@ area["ISO3166-1"="NZ"][admin_level=2]->.nz;
   nwr["natural"="waterfall"]["name"](area.nz);
   nwr["tourism"="artwork"]["name"](area.nz);
   nwr["historic"]["name"]["wikidata"](area.nz);
-${TOP.map((t) => `  nwr["name"~"${t.q}",i](around:6000,${t.lat},${t.lon});`).join('\n')}
+${TOP.map((t, i) => `  nwr(around:4000,${t.lat},${t.lon})->.t${i}; nwr.t${i}["name"~"${t.q}",i];`).join('\n')}
 );
 out center tags;`;
 const Q_STRASSEN = `[out:json][timeout:240];
