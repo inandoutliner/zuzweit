@@ -373,6 +373,9 @@ async function loadWandern(force) {
     wg = j; drawWandern();
   } catch (e) { console.error('Wandern:', e); }
 }
+function decodeLine(ln) { // [lat, lon, dlat, dlon, …] in 1/10000 Grad, siehe wandern-holen.mjs
+  return ln.map((f) => { const out = []; let y = 0, x = 0; for (let i = 0; i < f.length; i += 2) { y += f[i]; x += f[i + 1]; out.push([y / 1e4, x / 1e4]); } return out; });
+}
 // Höhenmeter: der größere Wert aus Auf- und Abstieg, denn Einweg-Strecken kann man in beide Richtungen gehen
 const hm = (it) => it.auf == null ? null : Math.max(it.auf, it.ab || 0);
 const hoeheGruppe = (it) => { const h = hm(it); return h == null ? '' : h < 300 ? 'w' : h <= 800 ? 'm' : 'v'; };
@@ -390,6 +393,7 @@ function drawWandern() {
   wegStarts.clearLayers(); wegLines.clearLayers();
   wegVisible = (wg?.items || []).filter(passt);
   for (const it of wegVisible) {
+    if (!it.line) it.line = decodeLine(it.ln || []);
     wegStarts.addLayer(L.circleMarker([it.lat, it.lon], { renderer, interactive: false, radius: 4, color: '#1E1C1A', weight: 1.2, fillColor: '#9C4A1A', fillOpacity: 1 }));
     wegLines.addLayer(L.polyline(it.line, { renderer, interactive: false, color: '#9C4A1A', weight: 2.5, opacity: .95, dashArray: '7 4', lineCap: 'butt' }));
     if (!it.bb) { let a = 90, b = 180, c = -90, d = -180; for (const s of it.line) for (const [y, x] of s) { a = Math.min(a, y); b = Math.min(b, x); c = Math.max(c, y); d = Math.max(d, x); } it.bb = L.latLngBounds([a, b], [c, d]); }

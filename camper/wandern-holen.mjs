@@ -218,10 +218,11 @@ for (const w of wege) {
   const lang = segs.reduce((s, seg) => s + seg.slice(1).reduce((m, p, k) => m + meter(seg[k], p), 0), 0);
   const h = await profil(segs);
   if (++i % 200 === 0) console.log(i, 'Wege, Kacheln:', tiles.size);
-  const line = segs.map((s) => simplify(s, 0.00012).map(([x, y]) => [+y.toFixed(5), +x.toFixed(5)])); // [lat, lon] für Leaflet
-  const start = line[0][0];
+  // Linie kompakt: pro Abschnitt [lat, lon, dlat, dlon, …] in 1/10000 Grad (ca. 10 m), die App rechnet zurück
+  const ln = segs.map((s) => { let py = 0, px = 0; return simplify(s, 0.0002).flatMap(([x, y]) => { const iy = Math.round(y * 1e4), ix = Math.round(x * 1e4), o = [iy - py, ix - px]; py = iy; px = ix; return o; }); });
+  const start = [ln[0][0] / 1e4, ln[0][1] / 1e4];
   const { segs: _, ...rest } = w;
-  items.push({ ...rest, lat: start[0], lon: start[1], km: +(lang / 1000).toFixed(1), ...(h ? { auf: h.auf, ab: h.ab, hmax: h.max } : {}), line });
+  items.push({ ...rest, lat: start[0], lon: start[1], km: +(lang / 1000).toFixed(1), ...(h ? { auf: h.auf, ab: h.ab, hmax: h.max } : {}), ln });
 }
 items.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
 if (items.length < 500) throw new Error('Zu wenige Wege, Daten nicht übernommen: ' + items.length);
