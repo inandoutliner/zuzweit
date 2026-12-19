@@ -52,10 +52,11 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 .titel .unter { font: italic 15px/1 var(--font-text); color: var(--tinte-weich); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titel .knopf-i { align-self: center; flex: none; width: 34px; height: 34px; border: 1.5px solid var(--tinte); background: transparent;
   font: italic 700 19px/1 var(--font-text); display: inline-flex; align-items: center; justify-content: center; }
-.legende { display: flex; gap: 5px; margin-top: 10px; }
-.chip { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 0 5px;
-  border: 1.5px solid var(--tinte); background: transparent; font: 700 12px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
-.chip .l { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.legende { display: flex; gap: 4px; margin-top: 10px; }
+/* fünf Rubriken: Zeichen oben, Name und Anzahl darunter, damit alles auch auf schmalen iPhones passt */
+.chip { flex: 1 1 0; min-width: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; padding: 5px 2px;
+  border: 1.5px solid var(--tinte); background: transparent; font: 700 11px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; }
+.chip .l { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; max-width: 100%; }
 .chip .stern { width: 15px; height: 15px; flex: none; }
 .chip[aria-pressed="false"] .stern path { fill: transparent; }
 .chip .dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--tinte); flex: none; }
@@ -93,7 +94,7 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 .card .quelle { font: italic 13px/1.3 var(--font-text); color: var(--tinte-weich); text-align: right; margin-top: 8px; }
 
 /* Hinweis / Laden */
-.toast { position: fixed; z-index: 1100; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 116px);
+.toast { position: fixed; z-index: 1100; left: 12px; right: 12px; top: calc(var(--kopf-h, 130px) + 8px);
   background: var(--tinte); color: var(--papier); padding: 10px 14px; font: italic 16px/1.3 var(--font-text); text-align: center; }
 .empty { position: fixed; z-index: 1050; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(30,28,26,.35); }
 .empty .card { max-width: 400px; background-color: var(--papier-vergilbt); padding: 18px; }
@@ -122,13 +123,14 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 .leaflet-control-attribution { font: italic 11px/1.3 var(--font-text) !important; background: rgba(243,241,234,.85) !important; color: var(--tinte-weich); }
 .leaflet-control-attribution a { color: var(--tinte); }
 /* Wandern: Filterzeile im Kopf und Filterblatt unten */
-.chip .weg { width: 16px; height: 10px; flex: none; border-top: 3px dashed var(--weg); margin-top: 6px; }
+.chip .weg { width: 18px; height: 13px; flex: none; border-top: 3px dashed var(--weg); margin-top: 10px; margin-bottom: -5px; }
 .chip[aria-pressed="true"] .weg { border-top-color: #E9A27A; }
 .wfz { display: flex; gap: 5px; margin-top: 6px; }
 .wfz button { flex: 1; min-height: 36px; border: 1.5px solid var(--tinte); background: transparent; text-align: left; padding: 0 10px;
   font: italic 15px/1 var(--font-text); display: flex; align-items: center; gap: 8px; }
 .wfz button b { font: 700 12px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .06em; font-style: normal; color: var(--weg); flex: none; }
 .wfz button span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#wf { max-height: calc(100dvh - var(--kopf-h, 180px) - 100px); overflow-y: auto; }
 #wf .gruppe { margin-top: 10px; }
 #wf .gruppe .k { font: 600 11px/1 var(--font-kopf); text-transform: uppercase; letter-spacing: .08em; color: var(--tinte-weich); margin-bottom: 5px; }
 #wf .wahl { display: flex; gap: 5px; flex-wrap: wrap; }
@@ -543,7 +545,7 @@ function showRoute(it, geo, meters, secs, label) {
     L.polyline(line, { color: '#E13A3E', weight: geo ? 5 : 3, opacity: 1, lineCap: 'butt', dashArray: geo ? null : '10 8' }),
   ]).addTo(map);
   map.closePopup();
-  map.fitBounds(L.latLngBounds(line), { paddingTopLeft: [30, 140], paddingBottomRight: [30, 200], maxZoom: 15 });
+  map.fitBounds(L.latLngBounds(line), { paddingTopLeft: [30, $('.kopf').offsetHeight + 20], paddingBottomRight: [30, 200], maxZoom: 15 });
   $('#rLabel').textContent = label || 'Weg zu';
   $('#rName').textContent = nameOf(it);
   $('#rKm').textContent = km(meters);
@@ -595,7 +597,7 @@ function tapAt(pt) {
   }
   if (!best) { map.closePopup(); return; }
 
-  L.popup({ maxWidth: 280, offset: [0, -4], autoPanPaddingTopLeft: [10, show.weg ? 180 : 140], autoPanPaddingBottomRight: [10, 90] })
+  L.popup({ maxWidth: 280, offset: [0, -4], autoPanPaddingTopLeft: [10, $('.kopf').offsetHeight + 10], autoPanPaddingBottomRight: [10, 90] })
     .setLatLng(best.at || [best.it.lat, best.it.lon]).setContent(best.html()).openOn(map);
   if (best.weg) markWeg(best.it); // nach openOn, denn das Schließen des alten Popups leert die Markierung
 }
@@ -612,6 +614,8 @@ function tapAt(pt) {
 })();
 
 /* ===== Start ===== */
+// Kopf wächst mit der Wanderfilter-Zeile: Hinweise und Popups darunter ansetzen
+new ResizeObserver(() => document.documentElement.style.setProperty('--kopf-h', $('.kopf').offsetHeight + 'px')).observe($('.kopf'));
 drawPlaces(); drawHighlights(); drawWandern();
 if (show.weg) loadWandern();
 if (data && navigator.onLine && (!hl || Date.now() - new Date(hl.stand) > 8 * 864e5)) refreshHl();
