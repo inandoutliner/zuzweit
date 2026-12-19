@@ -174,7 +174,7 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
     <span class="marke" style="color:var(--weg)">Wandern · DOC-Wege</span>
     <h2>Welche Wege zeigen?</h2>
     <div class="gruppe"><div class="k">Schwierigkeit</div><div class="wahl" data-g="stufe">
-      <button type="button" data-v="1" aria-pressed="false">Sehr leicht<small>breit, eben</small></button><button type="button" data-v="2" aria-pressed="false">Leicht<small>Spazierweg</small></button><button type="button" data-v="3" aria-pressed="false">Anspruchsvoll<small>Tramping</small></button><button type="button" data-v="4" aria-pressed="false">Experte<small>Route, weglos</small></button></div></div>
+      <button type="button" data-v="1" aria-pressed="false">Sehr leicht<small>eben, breit</small></button><button type="button" data-v="2" aria-pressed="false">Leicht<small>Spazierweg</small></button><button type="button" data-v="3" aria-pressed="false">Mittel<small>gut ausgebaut</small></button><button type="button" data-v="4" aria-pressed="false">Anspruchsvoll<small>Tramping</small></button><button type="button" data-v="5" aria-pressed="false">Experte<small>Route, weglos</small></button></div></div>
     <div class="gruppe"><div class="k">Dauer</div><div class="wahl" data-g="dauer">
       <button type="button" data-v="k" aria-pressed="false">unter 1 Std.</button><button type="button" data-v="m" aria-pressed="false">1–4 Std.</button><button type="button" data-v="l" aria-pressed="false">über 4 Std.</button><button type="button" data-v="n" aria-pressed="false">mehrtägig</button></div></div>
     <div class="gruppe"><div class="k">Höhenmeter</div><div class="wahl" data-g="hoehe">
@@ -357,7 +357,8 @@ map.on('zoomend', applyHlZoom);
 // Die Datei ist gut 1 MB groß, darum nicht im localStorage, sondern im Cache-Speicher des Browsers.
 const WEG_ZOOM = 10; // darunter nur Startpunkte, darüber die Linien
 const WCACHE = 'camper-wandern';
-const STUFE = { 1: 'Sehr leicht', 2: 'Leicht', 3: 'Anspruchsvoll', 4: 'Experte' };
+const STUFE = { 1: 'Sehr leicht', 2: 'Leicht', 3: 'Mittel', 4: 'Anspruchsvoll', 5: 'Experte' };
+const stufenVon = (it) => it.st || (it.stufe ? [it.stufe] : []);
 const DAUER = { k: 'unter 1 Std.', m: '1–4 Std.', l: 'über 4 Std.', n: 'mehrtägig' };
 let wg = null; // { stand, quelle, items }
 let wf = (() => { try { return { stufe: [], dauer: [], hoehe: [], ...JSON.parse(localStorage.getItem(KEY_WF)) }; } catch { return { stufe: [], dauer: [], hoehe: [] }; } })();
@@ -383,7 +384,7 @@ const hoeheGruppe = (it) => { const h = hm(it); return h == null ? '' : h < 300 
 function dauerSchaetzung(it) { const h = (it.km || 0) / 4 + (hm(it) || 0) / 500; return h < 1 ? 'k' : h <= 4 ? 'm' : h <= 9 ? 'l' : 'n'; }
 const dauerVon = (it) => it.dauer?.length ? it.dauer : it.km ? [dauerSchaetzung(it)] : [];
 function passt(it) {
-  if (wf.stufe.length && !wf.stufe.includes(String(it.stufe))) return false;
+  if (wf.stufe.length && !stufenVon(it).some((v) => wf.stufe.includes(String(v)))) return false;
   if (wf.dauer.length && !dauerVon(it).some((d) => wf.dauer.includes(d))) return false;
   if (wf.hoehe.length && !wf.hoehe.includes(hoeheGruppe(it))) return false;
   return true;
@@ -414,7 +415,7 @@ function applyWegZoom() {
 }
 map.on('zoomend', applyWegZoom);
 const FORM = { 'Loop': 'Rundweg', 'One way': 'Einfache Strecke', 'Return via same track': 'Hin und zurück auf demselben Weg' };
-function hunde(t) { const s = String(t || '').toLowerCase(); if (!s) return ''; if (/no dog/.test(s)) return 'Keine Hunde'; if (/leash|lead/.test(s)) return 'Hunde an der Leine'; if (/permit/.test(s)) return 'Hunde nur mit Genehmigung'; if (/allowed/.test(s)) return 'Hunde erlaubt'; return t; }
+function hunde(t) { const s = String(t || '').toLowerCase(); if (!s || /not applicable/.test(s)) return ''; if (/no dog/.test(s)) return 'Keine Hunde'; if (/leash|lead/.test(s)) return 'Hunde an der Leine'; if (/permit/.test(s)) return 'Hunde nur mit Genehmigung'; if (/allowed/.test(s)) return 'Hunde erlaubt'; return t; }
 function wegPopup(it) {
   const facts = [];
   const geschaetzt = !it.dauer?.length;
@@ -428,7 +429,7 @@ function wegPopup(it) {
   const doc = it.link || `https://www.google.com/search?q=${encodeURIComponent('site:doc.govt.nz ' + it.name)}`;
   const google = `https://www.google.com/maps/search/${encodeURIComponent(it.name + ' track')}/@${it.lat},${it.lon},14z`;
   const warn = (it.warn || []).map((w) => `<div class="warn"><strong>${esc(w.titel || 'Warnung')}</strong>${w.text ? '<br>' + esc(w.text) : ''}</div>`).join('');
-  return `<span class="tag" style="color:#9C4A1A">Wanderweg${it.stufe ? ' · ' + esc(STUFE[it.stufe]) : ''}</span><b>${esc(it.name)}</b>${it.ort ? `<br><span class="op">${esc(it.ort)}</span>` : it.art ? `<br><span class="op">${esc(it.art)}</span>` : ''}
+  return `<span class="tag" style="color:#9C4A1A">Wanderweg${stufenVon(it).length ? ' · ' + esc(stufenVon(it).map((v) => STUFE[v]).join(' bis ').replace(/ bis .* bis /, ' bis ')) : ''}</span><b>${esc(it.name)}</b>${it.ort ? `<br><span class="op">${esc(it.ort)}</span>` : it.art ? `<br><span class="op">${esc(it.art)}</span>` : ''}
     ${it.foto && /^https:/.test(it.foto) ? `<img class="foto" src="${esc(it.foto)}" alt="" loading="lazy">` : ''}
     ${it.txt ? `<p class="txt">${esc(it.txt)}</p>` : ''}${warn}
     <ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
@@ -562,6 +563,8 @@ function showRoute(it, geo, meters, secs, label) {
 $('#rClose').addEventListener('click', () => { $('#route').hidden = true; if (routeLine) { routeLine.remove(); routeLine = null; } });
 $('#btnDump').addEventListener('click', nearestDump);
 map.on('popupopen', (e) => {
+  const img = e.popup.getElement().querySelector('img.foto'); // offline kein Foto: Platz freigeben
+  if (img) img.addEventListener('error', () => { img.remove(); e.popup.update(); });
   const b = e.popup.getElement().querySelector('[data-route]'); if (!b) return;
   b.addEventListener('click', () => { const id = b.dataset.route; const it = data?.items.find((x) => x.id === id) || hl?.items.find((x) => x.id === id) || wg?.items.find((x) => x.id === id); if (it) routeTo(it, it.line ? 'Zum Start von' : ''); });
 });
