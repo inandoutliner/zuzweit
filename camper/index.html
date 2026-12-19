@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camper 5</title>
+<title>Camper 6</title>
 <meta name="apple-mobile-web-app-title" content="Camper">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -227,7 +227,7 @@ $('#eClose').addEventListener('click', () => { $('#empty').hidden = true; });
 $('#btnInfo').addEventListener('click', showEmpty);
 
 /* ===== Karte ===== */
-const map = L.map('map', { zoomControl: false, preferCanvas: true, maxBounds: [[-53, 160], [-28, 185]], maxBoundsViscosity: .8, minZoom: 4 });
+const map = L.map('map', { zoomControl: false, preferCanvas: true, closePopupOnClick: false, maxBounds: [[-53, 160], [-28, 185]], maxBoundsViscosity: .8, minZoom: 4 });
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' }).addTo(map);
 map.attributionControl.setPrefix(false);
 const lastView = (() => { try { return JSON.parse(localStorage.getItem(KEY_POS)); } catch { return null; } })();
@@ -237,7 +237,7 @@ map.on('moveend', () => { const c = map.getCenter(); localStorage.setItem(KEY_PO
 const layers = { frei: L.layerGroup(), paid: L.layerGroup(), dump: L.layerGroup() };
 const hlTop = L.layerGroup(), hlAll = L.layerGroup();
 let show = (() => { try { return { frei: true, paid: true, dump: true, hl: true, ...JSON.parse(localStorage.getItem(KEY_SHOW)) }; } catch { return { frei: true, paid: true, dump: true, hl: true }; } })();
-const renderer = L.canvas({ padding: .5, tolerance: 6 });
+const renderer = L.canvas({ padding: .5 });
 
 function count() { const n = { frei: 0, paid: 0, dump: 0 }; for (const it of data?.items || []) for (const c of it.cats) n[c]++; return n; }
 function yes(v) { return v && v !== 'no'; }
@@ -279,8 +279,7 @@ function drawPlaces() {
   for (const it of data?.items || []) {
     // pro Ort ein Punkt in der wichtigsten Kategorie, aber in allen seinen Kategorien sichtbar
     for (const cat of it.cats) {
-      const m = L.circleMarker([it.lat, it.lon], { renderer, radius: cat === 'dump' ? 7 : 5.5, color: '#1E1C1A', weight: 1.5, fillColor: CATS[cat].color, fillOpacity: 1 });
-      m.bindPopup(() => popupHtml(it, cat), { maxWidth: 280 });
+      const m = L.circleMarker([it.lat, it.lon], { renderer, interactive: false, radius: cat === 'dump' ? 7 : 5.5, color: '#1E1C1A', weight: 1.5, fillColor: CATS[cat].color, fillOpacity: 1 });
       layers[cat].addLayer(m);
     }
   }
@@ -303,15 +302,14 @@ function hlPopup(it) {
   return `<span class="tag" style="color:#A8741A">${esc(HL_ART[it.art] || 'Highlight')}${it.top ? ' · Kult-Stopp' : ''}</span><b>${esc(name)}</b>${unter ? `<br><span class="op">${esc(unter)}</span>` : ''}
     ${it.txt ? `<p class="txt">${esc(it.txt)}</p>` : t.description ? `<p class="txt">${esc(t.description)}</p>` : ''}
     ${facts.length ? `<ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
-    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Route</button><a href="${esc(google)}" target="_blank" rel="noopener">Google</a>${wiki ? `<a href="${esc(wiki)}" target="_blank" rel="noopener">Wiki</a>` : web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" target="_blank" rel="noopener">Website</a>` : ''}</div>`;
+    <div class="pb"><button type="button" class="go" data-route="${esc(it.id)}">Route</button><a href="${esc(google)}" rel="noopener">Google</a>${wiki ? `<a href="${esc(wiki)}" rel="noopener">Wiki</a>` : web ? `<a href="${esc(/^https?:/.test(web) ? web : 'https://' + web)}" rel="noopener">Website</a>` : ''}</div>`;
 }
 function drawHighlights() {
   hlTop.clearLayers(); hlAll.clearLayers();
   for (const it of hl?.items || []) {
     const m = it.top
-      ? L.marker([it.lat, it.lon], { icon: sternIcon, zIndexOffset: 500, keyboard: false, title: it.name })
-      : L.circleMarker([it.lat, it.lon], { renderer, radius: 5, color: '#1E1C1A', weight: 1.5, fillColor: '#E3A72F', fillOpacity: 1 });
-    m.bindPopup(() => hlPopup(it), { maxWidth: 280 });
+      ? L.marker([it.lat, it.lon], { icon: sternIcon, zIndexOffset: 500, keyboard: false, interactive: false })
+      : L.circleMarker([it.lat, it.lon], { renderer, interactive: false, radius: 5, color: '#1E1C1A', weight: 1.5, fillColor: '#E3A72F', fillOpacity: 1 });
     (it.top ? hlTop : hlAll).addLayer(m);
   }
   $('#n-hl').textContent = hl ? hl.items.length : '';
@@ -431,6 +429,37 @@ map.on('popupopen', (e) => {
   const b = e.popup.getElement().querySelector('[data-route]'); if (!b) return;
   b.addEventListener('click', () => { const id = b.dataset.route; const it = data?.items.find((x) => x.id === id) || hl?.items.find((x) => x.id === id); if (it) routeTo(it, ''); });
 });
+
+/* ===== Punkte antippen =====
+   Auf dem iPhone kamen Taps auf Leaflet-Punkte nie an. Darum sind alle Punkte nicht interaktiv,
+   und ein eigener Tap (Finger runter und wieder hoch, kaum bewegt) sucht den nächsten sichtbaren Punkt. */
+function tapTargets() {
+  const out = [];
+  for (const it of data?.items || []) for (const cat of it.cats) if (show[cat]) out.push({ it, html: () => popupHtml(it, cat), prio: cat === 'dump' ? 1 : 0 });
+  if (show.hl) for (const it of hl?.items || []) if (it.top || map.getZoom() >= HL_ZOOM) out.push({ it, html: () => hlPopup(it), prio: it.top ? 2 : 0 });
+  return out;
+}
+function tapAt(pt) {
+  let best = null, bd = 26 * 26; // Fingerbreite in Pixeln
+  for (const c of tapTargets()) {
+    const q = map.latLngToContainerPoint([c.it.lat, c.it.lon]); const d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
+    if (d < bd || (d === bd && best && c.prio > best.prio)) { bd = d; best = c; }
+  }
+  if (!best) { map.closePopup(); return; }
+  L.popup({ maxWidth: 280, offset: [0, -4], autoPanPaddingTopLeft: [10, 140], autoPanPaddingBottomRight: [10, 90] })
+    .setLatLng([best.it.lat, best.it.lon]).setContent(best.html()).openOn(map);
+}
+(() => {
+  const el = map.getContainer(); let down = null, many = false;
+  const skip = (e) => e.target.closest('.leaflet-popup, .leaflet-control');
+  el.addEventListener('pointerdown', (e) => { if (skip(e)) { down = null; return; } many = !!down && down.id !== e.pointerId; down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+  el.addEventListener('pointerup', (e) => {
+    const d = down; down = null; if (!d || many || d.id !== e.pointerId || skip(e)) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || Date.now() - d.t > 700) return; // war Ziehen, kein Tippen
+    const r = el.getBoundingClientRect(); tapAt({ x: e.clientX - r.left, y: e.clientY - r.top });
+  }, true);
+  el.addEventListener('pointercancel', () => { down = null; }, true);
+})();
 
 /* ===== Start ===== */
 drawPlaces(); drawHighlights();
