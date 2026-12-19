@@ -421,7 +421,7 @@ function wegPopup(it) {
   if (it.zeit) facts.push('Dauer: ' + it.zeit);
   else if (dauerVon(it).length) facts.push('Dauer: ' + dauerVon(it).map((d) => DAUER[d]).join(' oder ') + (geschaetzt ? ' (geschätzt)' : ''));
   facts.push('Länge: ' + (it.laenge || String(it.km).replace('.', ',') + ' km') + (it.form === 'Return via same track' && !it.laenge ? ' (eine Richtung)' : ''));
-  if (it.auf != null) facts.push(`Höhenmeter: ${it.auf} m hoch, ${it.ab} m runter, höchster Punkt ${it.hmax} m`);
+  if (it.auf != null) facts.push(Math.min(it.auf, it.ab) >= 50 ? `Höhenmeter: ${it.auf} m hoch, ${it.ab} m runter, höchster Punkt ${it.hmax} m` : `Höhenmeter: ${hm(it)} m, höchster Punkt ${it.hmax} m`);
   if (FORM[it.form]) facts.push(FORM[it.form]);
   if (it.rollstuhl) facts.push('Mit Rollstuhl und Kinderwagen');
   if (hunde(it.hunde)) facts.push(hunde(it.hunde));
