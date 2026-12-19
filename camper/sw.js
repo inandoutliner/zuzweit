@@ -1,9 +1,9 @@
 /* Camper: App und Kartenkacheln offline verfügbar halten. Die Orte liegen im localStorage der Seite. */
-const CACHE = 'camper-6';
+const CACHE = 'camper-7';
 const TILES = 'camper-kacheln-osm';
 const SHELL = ['./', './index.html', './logo-atlas.png', './manifest.json', '../lib/leaflet/leaflet.js', '../lib/leaflet/leaflet.css'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('camper-') && k !== CACHE && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('camper-') && k !== CACHE && k !== TILES && k !== 'camper-wandern').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 async function trimTiles() {
   const c = await caches.open(TILES); const ks = await c.keys();
   if (ks.length > 8000) await Promise.all(ks.slice(0, ks.length - 7000).map((k) => c.delete(k)));
