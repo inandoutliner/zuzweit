@@ -31,16 +31,19 @@ async function pool(list, n, fn) { // höchstens n Anfragen gleichzeitig
 }
 
 /* ===== Schwierigkeit und Dauer vereinheitlichen ===== */
-// Stufen wie auf der DOC-Seite: 1 Easiest (Easy access), 2 Easy (Short walk, Walking track),
-// 3 Intermediate/Advanced (Great walk, Tramping track), 4 Expert (Route)
+// Die fünf DOC-Stufen: 1 Easiest, 2 Moderate (früher Easy), 3 Intermediate, 4 Advanced, 5 Expert.
+// Die Wegekarte nennt Wegarten, die DOC so zuordnet: Easy access → 1, Short walk/Walking track → 2,
+// Great walk/easy tramping track → 3, Tramping track → 4, Route → 5
 function stufe(s) {
   s = String(s || '').toLowerCase();
-  if (/route|expert/.test(s)) return 4;
-  if (/tramping|great walk|advanced|intermediate/.test(s)) return 3;
+  if (/route|expert/.test(s)) return 5;
+  if (/great walk|easy tramping|intermediate/.test(s)) return 3;
+  if (/tramping|advanced/.test(s)) return 4;
   if (/easiest|easy access|wheelchair/.test(s)) return 1;
-  if (/short walk|walking track|easy/.test(s)) return 2;
+  if (/short walk|walking track|moderate|easy/.test(s)) return 2;
   return 0;
 }
+const stufen = (list) => [...new Set([].concat(list || []).flatMap((x) => String(x).split(',')).map(stufe).filter(Boolean))].sort();
 // Dauer-Gruppen: k = unter 1 Std, m = 1–4 Std, l = über 4 Std, n = mit Übernachtung
 function dauer(list) {
   const out = new Set();
@@ -168,7 +171,7 @@ async function ausKarte() {
     const cat = a.CharValue3 || a.SubObjectType || '';
     return {
       id: 'k' + a.OBJECTID, name: (a.TechObjectName || '').replace(/^T\d+:\s*/, '').replace(/\bTk\b/, 'Track'),
-      art: cat, stufe: stufe(cat), dauer: dauer(a.CharValue4), hunde: a.CharValue6 || '', form: a.CharValue7 || '',
+      art: cat, st: stufen(cat), dauer: dauer(a.CharValue4), hunde: a.CharValue6 || '', form: a.CharValue7 || '',
       segs: (f.geometry?.paths || []).map((p) => p.map(lonLat)),
     };
   });
@@ -192,9 +195,8 @@ async function ausApi() {
     const d = details[i] || {}, all = { ...t, ...d };
     const kat = [].concat(all.walkTrackCategory || []);
     const dz = dauer(all.walkDurationCategory); const du = dz.length ? dz : dauerAusText(all.walkDuration);
-    const st = Math.max(0, ...kat.map(stufe));
     return {
-      id: 'd' + all.assetId, name: all.name || '', art: kat.join(', '), stufe: st, dauer: du, zeit: all.walkDuration || '', laenge: all.distance || '',
+      id: 'd' + all.assetId, name: all.name || '', art: kat.join(', '), st: stufen(kat), dauer: du, zeit: all.walkDuration || '', laenge: all.distance || '',
       hunde: all.dogsAllowed ? text(all.dogsAllowed) : '', txt: text(all.introduction).slice(0, 500), foto: all.introductionThumbnail || '', link: all.staticLink || '',
       ort: all.locationString || '', warn: warn.get(String(all.assetId)) || [],
       rollstuhl: !!all.wheelchairsAndBuggies, segs: (all.line || []).map((s) => s.map(lonLat)),
