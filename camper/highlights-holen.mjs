@@ -11,15 +11,15 @@ const NAEHE = 1500; // Meter zur Straße: ein Abstecher, kein Tagesausflug
 // Kult-Stopps: Name in OSM (Regex), ungefähre Lage als Rückfall, kurzer Text. Wird beim Holen auf den OSM-Punkt gezogen.
 const TOP = [
   { q: 'Timber Museum', lat: -38.066, lon: 175.787, name: 'NZ Timber Museum', ort: 'Putaruru', txt: 'Alte Sägewerksmaschinen, Dampfloks und Pionierhäuser im Freigelände, direkt am SH1.' },
-  { q: 'Carrot', lat: -39.412, lon: 175.416, name: 'Big Carrot', ort: 'Ohakune', txt: 'Die 7,5 m hohe Riesenkarotte am Ortseingang, Ohakune ist das Karottenzentrum Neuseelands.' },
+  { q: 'Carrot', lat: -39.42004, lon: 175.40372, name: 'Big Carrot', ort: 'Ohakune', txt: 'Die 7,5 m hohe Riesenkarotte am Ortseingang, Ohakune ist das Karottenzentrum Neuseelands.' },
   { q: 'Shearer', lat: -38.335, lon: 175.162, name: 'Big Shearer', ort: 'Te Kuiti', txt: 'Der 7,5 m große Schafscherer, Te Kuiti nennt sich „Shearing Capital of the World“.' },
-  { q: 'Sheep|Dog|Tirau', lat: -37.979, lon: 175.758, name: 'Wellblech-Schaf und -Hund', ort: 'Tīrau', txt: 'Riesiges Schaf und Hütehund aus Wellblech, darin die Touristeninfo. Ganz Tīrau ist voller Wellblech-Figuren.' },
+  { q: 'Big Sheep|Big Dog', lat: -37.97705, lon: 175.75664, name: 'Wellblech-Schaf und -Hund', ort: 'Tīrau', txt: 'Riesiges Schaf und Hütehund aus Wellblech, darin die Touristeninfo. Ganz Tīrau ist voller Wellblech-Figuren.' },
   { q: 'Gumboot', lat: -39.677, lon: 175.797, name: 'Golden Gumboot', ort: 'Taihape', txt: 'Der riesige Wellblech-Gummistiefel der „Gumboot Capital“ am SH1.' },
   { q: 'L ?& ?P|Bottle', lat: -37.373, lon: 175.673, name: 'L&P-Flasche', ort: 'Paeroa', txt: 'Die 7 m hohe Flasche der Kultlimonade „Lemon & Paeroa“, die hier erfunden wurde.' },
   { q: 'Hundertwasser', lat: -35.381, lon: 174.066, name: 'Hundertwasser-Toiletten', ort: 'Kawakawa', txt: 'Die bunten öffentlichen Toiletten von Friedensreich Hundertwasser, mitten an der Hauptstraße.' },
-  { q: 'Kiwifruit|Kiwi360', lat: -37.766, lon: 176.355, name: 'Big Kiwifruit', ort: 'Te Puke', txt: 'Die riesige Kiwi-Scheibe am SH2, mitten im Anbaugebiet der Kiwifrucht.' },
+  { q: 'Kiwifruit|Kiwi360', lat: -37.78238, lon: 176.32234, name: 'Big Kiwifruit', ort: 'Te Puke', txt: 'Die riesige Kiwi-Scheibe am SH2, mitten im Anbaugebiet der Kiwifrucht.' },
   { q: 'Kauri Museum', lat: -36.129, lon: 174.184, name: 'Kauri Museum', ort: 'Matakohe', txt: 'Riesige Kauri-Stämme, Sägewerk und Kauriharz, eines der besten Museen im Norden.' },
-  { q: 'Pumphouse', lat: -37.392, lon: 175.843, name: 'Cornish Pumphouse', ort: 'Waihi', txt: 'Ruine des Pumpenhauses über der riesigen Martha-Goldmine, mit Blick in die Grube.' },
+  { q: 'Pumphouse', lat: -37.38941, lon: 175.84336, name: 'Cornish Pumphouse', ort: 'Waihi', txt: 'Ruine des Pumpenhauses über der riesigen Martha-Goldmine, mit Blick in die Grube.' },
   { q: 'Huka', lat: -38.649, lon: 176.090, name: 'Huka Falls', ort: 'Taupō', txt: 'Der Waikato zwängt sich türkisblau durch eine enge Schlucht, 5 Minuten vom Parkplatz.' },
   { q: 'Trout', lat: -46.098, lon: 168.945, name: 'Big Trout', ort: 'Gore', txt: 'Die riesige Forelle der „Brown Trout Capital of the World“.' },
   { q: 'Salmon', lat: -43.752, lon: 172.024, name: 'Big Salmon', ort: 'Rakaia', txt: 'Der 12 m lange Lachs am SH1, Rakaia nennt sich Lachshauptstadt.' },
@@ -29,9 +29,10 @@ const TOP = [
   { q: 'Pancake|Punakaiki', lat: -42.114, lon: 171.327, name: 'Pancake Rocks', ort: 'Punakaiki', txt: 'Geschichtete Kalkfelsen mit Blowholes, ein kurzer Rundweg direkt am SH6.' },
   { q: 'Good Shepherd', lat: -44.005, lon: 170.482, name: 'Church of the Good Shepherd', ort: 'Tekapo', txt: 'Die kleine Steinkirche am türkisen Lake Tekapo.' },
   { q: 'Huntaway|Dog', lat: -39.937, lon: 175.568, name: 'Huntaway-Statue', ort: 'Hunterville', txt: 'Denkmal für den Hütehund Huntaway am SH1.' },
-  { q: 'Viking', lat: -40.212, lon: 176.097, name: 'Wikinger', ort: 'Dannevirke', txt: 'Der Wikinger erinnert an die dänischen Siedler, die den Ort gegründet haben.' },
+  { q: 'Viking', lat: -40.20201, lon: 176.10171, name: 'Wikinger', ort: 'Dannevirke', txt: 'Der Wikinger erinnert an die dänischen Siedler, die den Ort gegründet haben.' },
   { q: 'Kiwi', lat: -40.646, lon: 175.708, name: 'Big Kiwi', ort: 'Eketāhuna', txt: 'Der riesige Kiwi am SH2 im verschlafenen Eketāhuna.' },
-  { q: 'Pukaha|Mount Bruce', lat: -40.721, lon: 175.642, name: 'Pūkaha National Wildlife Centre', ort: 'Mount Bruce', txt: 'Kiwis und Kākā sehen, direkt am SH2 zwischen Masterton und Eketāhuna.' },
+  { q: 'Doughnut', lat: -43.338, lon: 171.928, name: 'Springfield Doughnut', ort: 'Springfield', txt: 'Der riesige rosa Simpsons-Donut am SH73, auf dem Weg zum Arthur’s Pass.' },
+  { q: 'Pukaha|Mount Bruce', lat: -40.72111, lon: 175.63987, name: 'Pūkaha National Wildlife Centre', ort: 'Mount Bruce', txt: 'Kiwis und Kākā sehen, direkt am SH2 zwischen Masterton und Eketāhuna.' },
 ];
 
 // Overpass schafft „around“ über alle Fernstraßen nicht in der Zeit. Deshalb zwei schnelle Abfragen:
@@ -140,7 +141,7 @@ for (const [id, { e, lat, lon }] of all) {
 const ohne = [];
 for (const top of TOP) {
   const re = new RegExp(top.q, 'i');
-  let best = null, bd = 6000;
+  let best = null, bd = 2500; // weiter weg ist es meist etwas anderes mit ähnlichem Namen
   for (const [id, x] of all) { const n = x.e.tags?.name; if (!n || !re.test(n) || !sehenswert(x.e.tags)) continue; const d = dist(top, x); if (d < bd) { bd = d; best = [id, x]; } }
   const extra = { top: true, name: top.name, ort: top.ort, txt: top.txt };
   if (best) {
