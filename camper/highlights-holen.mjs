@@ -61,6 +61,8 @@ function art(t) {
   if (t.historic) return 'geschichte';
   return 'attraktion';
 }
+// Nur echte Sehenswürdigkeiten, nicht alles Benannte aus dem Umkreis der Kult-Stopps (Straßen, Läden, Motels)
+const sehenswert = (t) => /^(museum|attraction|viewpoint|artwork)$/.test(t.tourism || '') || t.natural === 'waterfall' || !!(t.historic && t.wikidata);
 // Was bleibt: alles Benannte außer Kunstwerken, Denkmälern und Allerwelts-Attraktionen ohne Wikipedia
 function behalten(t) {
   if (t.access === 'private' || t.access === 'no') return false;
@@ -129,7 +131,7 @@ for (const e of json.elements || []) { const p = pos(e); if (p.lat != null && p.
 
 const items = new Map();
 for (const [id, { e, lat, lon }] of all) {
-  const t = e.tags || {}; if (!t.name || !behalten(t) || zurStrasse(lat, lon) > NAEHE) continue;
+  const t = e.tags || {}; if (!t.name || !sehenswert(t) || !behalten(t) || zurStrasse(lat, lon) > NAEHE) continue;
   const k = {}; for (const n of KEEP) if (t[n]) k[n] = t[n];
   items.set(id, { id, lat: +lat.toFixed(5), lon: +lon.toFixed(5), art: art(t), t: k });
 }
@@ -139,7 +141,7 @@ const ohne = [];
 for (const top of TOP) {
   const re = new RegExp(top.q, 'i');
   let best = null, bd = 6000;
-  for (const [id, x] of all) { const n = x.e.tags?.name; if (!n || !re.test(n)) continue; const d = dist(top, x); if (d < bd) { bd = d; best = [id, x]; } }
+  for (const [id, x] of all) { const n = x.e.tags?.name; if (!n || !re.test(n) || !sehenswert(x.e.tags)) continue; const d = dist(top, x); if (d < bd) { bd = d; best = [id, x]; } }
   const extra = { top: true, name: top.name, ort: top.ort, txt: top.txt };
   if (best) {
     const [id, x] = best; const t = x.e.tags; const k = {}; for (const n of KEEP) if (t[n]) k[n] = t[n];
