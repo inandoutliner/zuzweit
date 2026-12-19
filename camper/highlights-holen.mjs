@@ -34,21 +34,22 @@ const TOP = [
   { q: 'Pukaha|Mount Bruce', lat: -40.721, lon: 175.642, name: 'Pūkaha National Wildlife Centre', ort: 'Mount Bruce', txt: 'Kiwis und Kākā sehen, direkt am SH2 zwischen Masterton und Eketāhuna.' },
 ];
 
-const QUERY = `[out:json][timeout:300];
+// Overpass schafft „around“ über alle Fernstraßen nicht in der Zeit. Deshalb zwei schnelle Abfragen:
+// Kandidaten (plus Kult-Stopps) und die Straßengeometrie; den Abstand rechnet das Skript selbst.
+const Q_ORTE = `[out:json][timeout:240];
 area["ISO3166-1"="NZ"][admin_level=2]->.nz;
 (
   nwr["tourism"~"^(museum|attraction|viewpoint)$"]["name"](area.nz);
   nwr["natural"="waterfall"]["name"](area.nz);
   nwr["tourism"="artwork"]["name"](area.nz);
   nwr["historic"]["name"]["wikidata"](area.nz);
-)->.cand;
-way["highway"~"^(trunk|primary)$"](area.nz)->.sh;
-nwr.cand(around.sh:${NAEHE});
-out center tags;
-(
 ${TOP.map((t) => `  nwr["name"~"${t.q}",i](around:6000,${t.lat},${t.lon});`).join('\n')}
 );
 out center tags;`;
+const Q_STRASSEN = `[out:json][timeout:240];
+area["ISO3166-1"="NZ"][admin_level=2]->.nz;
+way["highway"~"^(trunk|primary)$"](area.nz);
+out skel geom;`;
 
 const KEEP = ['name', 'website', 'contact:website', 'phone', 'contact:phone', 'opening_hours', 'fee', 'charge', 'description', 'wikipedia', 'operator'];
 
@@ -70,21 +71,56 @@ function behalten(t) {
   return true;
 }
 
-let json, last;
-for (let runde = 0; runde < 4 && !json; runde++) {
-  if (runde) await new Promise((ok) => setTimeout(ok, 45000));
-  for (const url of OVERPASS) {
-    try {
-      const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }), headers: { 'User-Agent': 'zuzweit-camper/1 (github.com/inandoutliner/zuzweit)' } });
-      const text = await r.text();
-      if (!r.ok) throw new Error(`${url}: HTTP ${r.status} ${text.slice(0, 200)}`);
-      json = JSON.parse(text);
-      if (json.remark) throw new Error(`${url}: ${json.remark}`);
-      break;
-    } catch (e) { last = e; console.error(String(e).slice(0, 300)); json = null; }
+async function overpass(query) {
+  let last;
+  // Overpass-Server sind oft überlastet: bis zu 3 Runden über alle Server, mit Pause dazwischen
+  for (let runde = 0; runde < 3; runde++) {
+    if (runde) await new Promise((ok) => setTimeout(ok, 45000));
+    for (const url of OVERPASS) {
+      try {
+        const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query }), headers: { 'User-Agent': 'zuzweit-camper/1 (github.com/inandoutliner/zuzweit)' } });
+        const text = await r.text();
+        if (!r.ok) throw new Error(`${url}: HTTP ${r.status} ${text.slice(0, 200)}`);
+        if (!text.startsWith('{')) throw new Error(`${url}: keine JSON-Antwort ${text.slice(0, 200)}`);
+        const j = JSON.parse(text);
+        if (j.remark && /error|timed out/i.test(j.remark)) throw new Error(`${url}: ${j.remark}`);
+        return j;
+      } catch (e) { last = e; console.error(String(e).slice(0, 300)); }
+    }
+  }
+  throw last;
+}
+const json = await overpass(Q_ORTE);
+const strassen = await overpass(Q_STRASSEN);
+
+// Straßenabschnitte in ein Gitter (ca. 2 km) sortieren, damit der Abstand schnell geht
+const ZELLE = 0.02, gitter = new Map();
+const zk = (la, lo) => Math.floor(la / ZELLE) + ':' + Math.floor(lo / ZELLE);
+let abschnitte = 0;
+for (const w of strassen.elements || []) {
+  const g = w.geometry || [];
+  for (let i = 1; i < g.length; i++) {
+    const a = g[i - 1], b = g[i]; abschnitte++;
+    for (let la = Math.floor(Math.min(a.lat, b.lat) / ZELLE); la <= Math.floor(Math.max(a.lat, b.lat) / ZELLE); la++)
+      for (let lo = Math.floor(Math.min(a.lon, b.lon) / ZELLE); lo <= Math.floor(Math.max(a.lon, b.lon) / ZELLE); lo++) {
+        const k = la + ':' + lo; if (!gitter.has(k)) gitter.set(k, []); gitter.get(k).push([a.lat, a.lon, b.lat, b.lon]);
+      }
   }
 }
-if (!json) throw last;
+if (abschnitte < 50000) throw new Error('Zu wenige Straßenabschnitte: ' + abschnitte);
+function zurStrasse(lat, lon) { // Meter zum nächsten Abschnitt, Infinity wenn keiner in der Nähe
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540; let best = Infinity;
+  const la0 = Math.floor(lat / ZELLE), lo0 = Math.floor(lon / ZELLE);
+  for (let la = la0 - 1; la <= la0 + 1; la++) for (let lo = lo0 - 1; lo <= lo0 + 1; lo++) {
+    for (const [a1, o1, a2, o2] of gitter.get(la + ':' + lo) || []) {
+      const ax = (o1 - lon) * kx, ay = (a1 - lat) * ky, bx = (o2 - lon) * kx, by = (a2 - lat) * ky;
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+  }
+  return best;
+}
 
 const pos = (e) => ({ lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon });
 const dist = (a, b) => { const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return 6371000 * Math.hypot(x, y); };
@@ -93,7 +129,7 @@ for (const e of json.elements || []) { const p = pos(e); if (p.lat != null && p.
 
 const items = new Map();
 for (const [id, { e, lat, lon }] of all) {
-  const t = e.tags || {}; if (!t.name || !behalten(t)) continue;
+  const t = e.tags || {}; if (!t.name || !behalten(t) || zurStrasse(lat, lon) > NAEHE) continue;
   const k = {}; for (const n of KEEP) if (t[n]) k[n] = t[n];
   items.set(id, { id, lat: +lat.toFixed(5), lon: +lon.toFixed(5), art: art(t), t: k });
 }
