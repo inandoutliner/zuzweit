@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camper 7</title>
+<title>Camper 8</title>
 <meta name="apple-mobile-web-app-title" content="Camper">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -142,6 +142,19 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 .leaflet-popup-content .foto { display: block; width: 100%; height: 120px; object-fit: cover; margin: 8px 0 2px; border: 1px solid var(--tinte); background: var(--papier-vergilbt); }
 .leaflet-popup-content .warn { margin: 8px 0 0; padding: 6px 8px; border: 1.5px solid var(--signalrot); font: 400 13px/1.35 var(--font-karte); }
 .leaflet-popup-content .warn strong { color: var(--signalrot); font-weight: 600; }
+/* Warnungen: NZTA-Straßenmeldungen und GeoNet (Vulkane, Erdbeben) */
+/* Knopf unten links neben dem Standort: Warnungen ein/aus, Zahl der Meldungen als Marke */
+.round.warnk { position: relative; }
+.round.warnk svg { stroke: none; width: 28px; height: 26px; }
+.round.warnk[aria-pressed="false"] svg path:first-child { fill: transparent; }
+.round.warnk .n { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 5px; background: var(--tinte); color: var(--papier);
+  border: 1.5px solid var(--papier); font: 600 12px/19px var(--font-karte); text-align: center; font-variant-numeric: tabular-nums; }
+.round.warnk .n:empty { display: none; }
+.round.warnk.zu .n { background: var(--signalrot); }
+.wz { width: 22px; height: 20px; } .wz svg { width: 22px; height: 20px; display: block; }
+.vk { width: 24px; height: 20px; } .vk svg { width: 24px; height: 20px; display: block; }
+.card .rwarn { margin-top: 8px; padding: 6px 8px; border: 1.5px solid var(--signalrot); font: 400 14px/1.35 var(--font-karte); }
+.card .rwarn strong { color: var(--signalrot); font-weight: 600; }
 .leaflet-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); }
 </style>
 </head>
@@ -168,6 +181,7 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
     <span class="marke" id="rLabel"></span>
     <h2 id="rName"></h2>
     <p><span class="km" id="rKm"></span> <span class="wie" id="rHow"></span></p>
+    <div class="rwarn" id="rWarn" hidden></div>
     <div class="acts"><a class="go" id="rApple" href="#">Navigieren</a><a id="rGoogle" href="#">Google Maps</a><button type="button" id="rClose">Schließen</button></div>
   </div>
   <div class="card" id="wf" hidden>
@@ -183,6 +197,7 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
   </div>
   <div class="row">
     <button class="round" type="button" id="btnMe" aria-label="Meinen Standort zeigen"><svg viewBox="0 0 24 24"><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
+    <button class="round warnk" type="button" id="btnWarn" data-cat="warn" aria-pressed="true" aria-label="Warnungen: Straßensperrungen, Vulkane, Erdbeben"><svg viewBox="0 0 24 22"><path d="M12 1.5L23 20.5H1z" fill="#E13A3E" stroke="#1E1C1A" stroke-width="1.8" stroke-linejoin="miter"/><path d="M12 8v6.5M12 16.5v2" stroke="#1E1C1A" stroke-width="2.2"/></svg><span class="n" id="n-warn"></span></button>
     <button class="big" type="button" id="btnDump">Nächste Dumpingstation</button>
   </div>
 </div>
@@ -192,7 +207,7 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
     <h2 id="eTitle">Daten laden</h2>
     <p id="eText">Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.</p>
     <div class="acts"><button type="button" class="go" id="eLoad">Jetzt laden</button><button type="button" id="eClose">Später</button></div>
-    <p class="quelle">Quelle: OpenStreetMap-Mitwirkende, ODbL · Wanderwege: Department of Conservation, CC BY 4.0</p>
+    <p class="quelle">Quelle: OpenStreetMap-Mitwirkende, ODbL · Wanderwege: Department of Conservation, CC BY 4.0 · Warnungen: NZTA Waka Kotahi, GeoNet (CC BY 4.0)</p>
   </div></div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -207,7 +222,7 @@ let toastTimer = 0;
 function toast(t, ms = 3500) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms); }
 const NZ = [[-47.4, 166.3], [-34.3, 178.7]];
 const CATS = { frei: { label: 'Freedom Camping', color: '#6E8E36' }, paid: { label: 'Bezahlter Platz', color: '#1E5BC6' }, dump: { label: 'Dumpingstation', color: '#E13A3E' } };
-const KEY = 'camper-daten-v2', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos', KEY_HL = 'camper-highlights-v1', KEY_WF = 'camper-wanderfilter';
+const KEY = 'camper-daten-v2', KEY_SHOW = 'camper-zeigen', KEY_POS = 'camper-pos', KEY_HL = 'camper-highlights-v1', KEY_WF = 'camper-wanderfilter', KEY_WARN = 'camper-warnungen-v1';
 // Highlights am Straßenrand: Kult-Stopps (top) immer, alle übrigen erst ab dieser Zoomstufe, sonst wird die Karte zu voll
 const HL_ZOOM = 9;
 const HL_ART = { museum: 'Museum', aussicht: 'Aussichtspunkt', wasser: 'Wasserfall', kunst: 'Kunstwerk', geschichte: 'Geschichte', attraktion: 'Sehenswürdigkeit' };
@@ -250,7 +265,7 @@ async function refresh() {
 function showEmpty() {
   $('#eTitle').textContent = data ? 'Daten' : 'Daten laden';
   $('#eText').textContent = data
-    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Stellplätze${hl ? ` und ${hl.items.length} Highlights am Straßenrand` : ''} offline gespeichert. Highlights: Sterne sind Kult-Stopps, die übrigen Punkte erscheinen beim Hineinzoomen. Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.${wg ? ` Wandern: ${wg.items.length} DOC-Wege, Stand ${new Date(wg.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}, Höhenmeter aus einem Höhenmodell geschätzt. Vor dem Losgehen die DOC-Seite auf Sperrungen prüfen.` : ''}`
+    ? `Stand ${new Date(data.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}: ${data.items.length} Stellplätze${hl ? ` und ${hl.items.length} Highlights am Straßenrand` : ''} offline gespeichert. Highlights: Sterne sind Kult-Stopps, die übrigen Punkte erscheinen beim Hineinzoomen. Gebühr ohne Angabe zählt als bezahlt. Vor Ort Schilder beachten.${wg ? ` Wandern: ${wg.items.length} DOC-Wege, Stand ${new Date(wg.stand).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}, Höhenmeter aus einem Höhenmodell geschätzt. Vor dem Losgehen die DOC-Seite auf Sperrungen prüfen.` : ''}${warn ? ` Warnungen: Stand ${new Date(warn.stand).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, Straßenmeldungen der NZTA, Vulkan-Warnstufen und spürbare Erdbeben der letzten 7 Tage von GeoNet. Werden beim Öffnen mit Netz neu geholt.` : ''}`
     : 'Die Stellplätze und Dumpingstationen für ganz Neuseeland werden einmal geladen (OpenStreetMap, ca. 1 MB) und bleiben dann offline auf dem Handy.';
   $('#eLoad').textContent = data ? 'Neu laden' : 'Jetzt laden';
   $('#eClose').textContent = data ? 'Schließen' : 'Später';
@@ -270,7 +285,7 @@ map.on('moveend', () => { const c = map.getCenter(); localStorage.setItem(KEY_PO
 
 const layers = { frei: L.layerGroup(), paid: L.layerGroup(), dump: L.layerGroup() };
 const hlTop = L.layerGroup(), hlAll = L.layerGroup();
-let show = (() => { try { return { frei: true, paid: true, dump: true, hl: true, weg: false, ...JSON.parse(localStorage.getItem(KEY_SHOW)) }; } catch { return { frei: true, paid: true, dump: true, hl: true, weg: false }; } })();
+let show = (() => { try { return { frei: true, paid: true, dump: true, hl: true, weg: false, warn: true, ...JSON.parse(localStorage.getItem(KEY_SHOW)) }; } catch { return { frei: true, paid: true, dump: true, hl: true, weg: false, warn: true }; } })();
 const renderer = L.canvas({ padding: .5 });
 
 function count() { const n = { frei: 0, paid: 0, dump: 0 }; for (const it of data?.items || []) for (const c of it.cats) n[c]++; return n; }
@@ -452,6 +467,140 @@ $('#wf').addEventListener('click', (e) => {
   localStorage.setItem(KEY_WF, JSON.stringify(wf)); drawWandern();
 });
 
+/* ===== Warnungen: Straßenmeldungen (NZTA) und Naturgefahren (GeoNet) =====
+   Beides ändert sich stündlich, darum keine GitHub Action: das Handy holt es direkt (beide Server erlauben das)
+   und hebt den letzten Stand im localStorage auf, damit er offline sichtbar bleibt. */
+const NZTA = 'https://services.arcgis.com/CXBb7LAjgIIdcsPt/ArcGIS/rest/services/NZTA_Highway_Information/FeatureServer/';
+const NZTA_FELDER = 'eventId,status,impact,eventType,eventDescription,eventComments,locationArea,alternativeRoute,expectedResolution,restrictions,startDate,planned';
+const GEONET = 'https://api.geonet.org.nz/';
+const WARN_ALT = 10 * 60000; // nach 10 Minuten neu holen
+const WIRKUNG = { 'Road Closed': 'Gesperrt', 'Delays': 'Verzögerungen', 'Caution': 'Vorsicht', 'Vehicle Restrictions': 'Einschränkungen' };
+const ANLASS = { 'Maintenance': 'Wartungsarbeiten', 'Bridge Repairs': 'Brückenreparatur', 'Slip': 'Erdrutsch', 'Resurfacing': 'Neuer Belag', 'Rock Face Stabilisation': 'Felssicherung',
+  'Crash': 'Unfall', 'Object/Obstruction': 'Hindernis auf der Straße', 'Pavement Repairs': 'Fahrbahnreparatur', 'Fire': 'Feuer', 'Breakdown': 'Panne', 'Road Works': 'Baustelle',
+  'Road Construction': 'Straßenbau', 'Washout': 'Unterspülung', 'Services': 'Leitungsarbeiten', 'Flooding': 'Überflutung', 'Public Event': 'Veranstaltung', 'Strong Winds': 'Starker Wind',
+  'Fog': 'Nebel', 'Snow': 'Schnee', 'Ice': 'Glätte', 'Other': '' };
+const EINSCHR = { 'Closed to heavy vehicles': 'Für schwere Fahrzeuge gesperrt', 'Controlled Access Only': 'Nur mit Begleitung/Freigabe' };
+const VAL = ['Keine vulkanische Unruhe', 'Leichte vulkanische Unruhe', 'Mäßige bis erhöhte Unruhe, Ausbruch möglich', 'Kleiner Ausbruch', 'Mittlerer Ausbruch', 'Großer Ausbruch'];
+const MMI = { 3: 'schwach', 4: 'leicht', 5: 'mäßig', 6: 'stark', 7: 'sehr stark', 8: 'zerstörend' };
+let warn = (() => { try { return JSON.parse(localStorage.getItem(KEY_WARN)) || null; } catch { return null; } })(); // { stand, nzta, vulkan, beben }
+const warnLayer = L.layerGroup();
+let warnLaedt = false;
+async function holJson(url) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
+  try { const r = await fetch(url, { signal: ctl.signal, cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(tm); }
+}
+async function loadWarn(force) {
+  if (warnLaedt || !navigator.onLine || (!force && warn && Date.now() - warn.stand < WARN_ALT)) return;
+  warnLaedt = true;
+  const nz = (i) => holJson(`${NZTA}${i}/query?where=${encodeURIComponent("status<>'Resolved'")}&outFields=${NZTA_FELDER}&outSR=4326&geometryPrecision=5&f=geojson`);
+  const [p, a, v, q] = await Promise.allSettled([nz(0), nz(1), holJson(GEONET + 'volcano/val'), holJson(GEONET + 'quake?MMI=4')]);
+  warnLaedt = false;
+  const neu = { stand: Date.now(), nzta: warn?.nzta || [], vulkan: warn?.vulkan || [], beben: warn?.beben || [] };
+  if (p.status === 'fulfilled' && a.status === 'fulfilled') {
+    neu.nzta = [...p.value.features, ...a.value.features].filter((f) => f.geometry).map((f) => {
+      const g = f.geometry, x = f.properties;
+      const e = { id: 'nzta' + x.eventId, wirkung: x.impact, anlass: x.eventDescription, typ: x.eventType, ort: x.locationArea, text: (x.eventComments || '').trim(),
+        umweg: x.alternativeRoute, bis: x.expectedResolution, einschr: x.restrictions, ab: x.startDate, status: x.status };
+      if (g.type === 'Point') { e.lat = g.coordinates[1]; e.lon = g.coordinates[0]; }
+      else e.lines = (g.type === 'LineString' ? [g.coordinates] : g.coordinates).map((s) => s.map(([lon, lat]) => [lat, lon]));
+      return e;
+    });
+  }
+  if (v.status === 'fulfilled') neu.vulkan = v.value.features.map((f) => ({ id: 'vk-' + f.properties.volcanoID, vid: f.properties.volcanoID, name: f.properties.volcanoTitle,
+    stufe: f.properties.level, aktiv: f.properties.activity, gefahr: f.properties.hazards, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }));
+  if (q.status === 'fulfilled') { // spürbare Beben der letzten 7 Tage, ohne von GeoNet verworfene
+    const seit = Date.now() - 7 * 864e5;
+    neu.beben = q.value.features.filter((f) => f.properties.quality !== 'deleted' && new Date(f.properties.time) > seit).map((f) => ({ id: f.properties.publicID,
+      mag: f.properties.magnitude, mmi: f.properties.mmi, ort: f.properties.locality, zeit: f.properties.time, tiefe: f.properties.depth, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }));
+  }
+  if ([p, a, v, q].every((r) => r.status === 'rejected')) { console.error('Warnungen:', p.reason); return; }
+  warn = neu;
+  try { localStorage.setItem(KEY_WARN, JSON.stringify(warn)); } catch { /* nur bis zum Schließen */ }
+  drawWarn();
+  if (routeLine && !$('#route').hidden) routeWarn(routeLine.geo);
+}
+const zu = (e) => e.wirkung === 'Road Closed';
+const warnFarbe = (e) => zu(e) ? '#E13A3E' : '#E3A72F';
+function warnIcon(e) {
+  const f = warnFarbe(e), geplant = e.status === 'Scheduled';
+  return L.divIcon({ className: 'wz', iconSize: [22, 20], iconAnchor: [11, 13], popupAnchor: [0, -10],
+    html: `<svg viewBox="0 0 24 22"><path d="M12 1.5L23 20.5H1z" fill="${geplant ? '#F3F1EA' : f}" stroke="#1E1C1A" stroke-width="1.8" stroke-linejoin="miter"/>${zu(e) ? '<path d="M6.5 15h11" stroke="#F3F1EA" stroke-width="3"/>' : '<path d="M12 8v6M12 16v2.3" stroke="#1E1C1A" stroke-width="2.2"/>'}</svg>` });
+}
+function vulkanIcon(v) {
+  const f = v.stufe >= 2 ? '#E13A3E' : v.stufe === 1 ? '#E3A72F' : '#6E8E36';
+  return L.divIcon({ className: 'vk', iconSize: [24, 20], iconAnchor: [12, 14], popupAnchor: [0, -10],
+    html: `<svg viewBox="0 0 26 22"><path d="M1 21L9 5h8l8 16z" fill="${f}" stroke="#1E1C1A" stroke-width="1.6" stroke-linejoin="miter"/><text x="13" y="18" text-anchor="middle" font-family="Archivo Narrow, Arial" font-weight="700" font-size="11" fill="${v.stufe ? '#1E1C1A' : '#F3F1EA'}">${Number(v.stufe) || 0}</text></svg>` });
+}
+const datum = (ms) => new Date(ms).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const standText = () => warn ? `Stand ${datum(warn.stand)}${navigator.onLine ? '' : ', offline'}` : '';
+const leer = (t) => !t || /^(n\/?a|not applicable|none)\.?$/i.test(String(t).trim());
+function nztaPopup(e) {
+  const facts = [];
+  if (e.status === 'Scheduled' && e.ab) facts.push('Geplant ab ' + datum(e.ab));
+  if (!leer(e.bis)) facts.push('Voraussichtlich bis: ' + (e.bis === 'Until further notice' ? 'auf Weiteres' : e.bis));
+  if (e.einschr) facts.push(EINSCHR[e.einschr] || e.einschr);
+  const art = [ANLASS[e.anlass] ?? e.anlass, e.typ === 'Scheduled Road Work' ? 'geplant' : ''].filter(Boolean).join(', ');
+  return `<span class="tag" style="color:${zu(e) ? '#E13A3E' : '#A8741A'}">Straße · ${esc(WIRKUNG[e.wirkung] || e.wirkung)}</span><b>${esc(e.ort || 'State Highway')}</b>${art ? `<br><span class="op">${esc(art)}</span>` : ''}
+    ${e.text ? `<p class="txt">${esc(e.text)}</p>` : ''}${!leer(e.umweg) ? `<div class="warn"><strong>Umleitung</strong><br>${esc(e.umweg)}</div>` : ''}
+    <ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}<li>${esc(standText())}</li></ul>
+    <div class="pb"><a class="go" href="https://www.journeys.nzta.govt.nz/highway-conditions" rel="noopener">NZTA</a></div>`;
+}
+function vulkanPopup(v) {
+  return `<span class="tag" style="color:${v.stufe >= 2 ? '#E13A3E' : '#4A4640'}">Vulkan · Warnstufe ${esc(v.stufe)} von 5</span><b>${esc(v.name)}</b>
+    <p class="txt">${esc(VAL[v.stufe] || v.aktiv)}</p><ul><li>${esc(v.gefahr)}</li><li>${esc(standText())}</li></ul>
+    <div class="pb"><a class="go" href="https://www.geonet.org.nz/volcano/${encodeURIComponent(v.vid)}" rel="noopener">GeoNet</a></div>`;
+}
+function bebenPopup(b) {
+  return `<span class="tag" style="color:#E13A3E">Erdbeben · Stärke ${esc(b.mag.toFixed(1).replace('.', ','))}</span><b>${esc(b.ort)}</b>
+    <ul><li>${esc(datum(b.zeit))}</li><li>Spürbar: ${esc(MMI[b.mmi] || 'MMI ' + b.mmi)} (MMI ${esc(b.mmi)})</li><li>Tiefe ${Math.round(b.tiefe)} km</li><li>${esc(standText())}</li></ul>
+    <div class="pb"><a class="go" href="https://www.geonet.org.nz/earthquake/${encodeURIComponent(b.id)}" rel="noopener">GeoNet</a></div>`;
+}
+function drawWarn() {
+  warnLayer.clearLayers();
+  for (const b of warn?.beben || []) warnLayer.addLayer(L.circleMarker([b.lat, b.lon], { renderer, interactive: false, radius: 4 + Math.max(0, b.mag - 3) * 4, color: '#E13A3E', weight: 2, fillColor: '#E13A3E', fillOpacity: .18 }));
+  for (const e of warn?.nzta || []) if (e.lines) {
+    warnLayer.addLayer(L.polyline(e.lines, { renderer, interactive: false, color: '#1E1C1A', weight: 8, opacity: 1, lineCap: 'butt' }));
+    warnLayer.addLayer(L.polyline(e.lines, { renderer, interactive: false, color: warnFarbe(e), weight: 5, opacity: 1, lineCap: 'butt', dashArray: e.status === 'Scheduled' ? '6 5' : null }));
+  }
+  for (const e of warn?.nzta || []) if (e.lines) { const s = e.lines[0][Math.floor(e.lines[0].length / 2)]; warnLayer.addLayer(L.marker(s, { icon: warnIcon(e), interactive: false, keyboard: false, zIndexOffset: 600 })); }
+  for (const e of warn?.nzta || []) if (e.lat != null) warnLayer.addLayer(L.marker([e.lat, e.lon], { icon: warnIcon(e), interactive: false, keyboard: false, zIndexOffset: zu(e) ? 800 : 600 }));
+  for (const v of warn?.vulkan || []) warnLayer.addLayer(L.marker([v.lat, v.lon], { icon: vulkanIcon(v), interactive: false, keyboard: false, zIndexOffset: 700 }));
+  $('#btnWarn').classList.toggle('zu', !!warn?.nzta.some(zu));
+  $('#n-warn').textContent = warn ? (warn.nzta.length + warn.beben.length + warn.vulkan.filter((v) => v.stufe > 0).length) : '';
+  applyShow();
+}
+function warnTargets() {
+  const out = [];
+  for (const e of warn?.nzta || []) {
+    out.push({ ...e, lines: e.lines, html: () => nztaPopup(e) });
+    if (e.lines) { const s = e.lines[0][Math.floor(e.lines[0].length / 2)]; out.push({ id: e.id, lat: s[0], lon: s[1], html: () => nztaPopup(e) }); }
+  }
+  for (const v of warn?.vulkan || []) out.push({ id: v.id, lat: v.lat, lon: v.lon, html: () => vulkanPopup(v) });
+  for (const b of warn?.beben || []) out.push({ id: b.id, lat: b.lat, lon: b.lon, html: () => bebenPopup(b) });
+  return out;
+}
+// Route prüfen: liegt eine Straßenmeldung höchstens 150 m neben der berechneten Strecke?
+function nahAnRoute(geo, punkte) {
+  const r = Math.PI / 180, kx = 111320 * Math.cos(geo[0][0] * r), ky = 110540, max2 = 150 * 150;
+  for (const [la, lo] of punkte) for (let i = 1; i < geo.length; i++) {
+    const ax = geo[i - 1][1] * kx, ay = geo[i - 1][0] * ky, bx = geo[i][1] * kx - ax, by = geo[i][0] * ky - ay, px = lo * kx - ax, py = la * ky - ay;
+    const l2 = bx * bx + by * by, t = l2 ? Math.max(0, Math.min(1, (px * bx + py * by) / l2)) : 0;
+    if ((px - t * bx) ** 2 + (py - t * by) ** 2 < max2) return true;
+  }
+  return false;
+}
+function routeWarn(geo) {
+  const el = $('#rWarn'); el.hidden = true;
+  if (!geo || !warn) return;
+  const treffer = warn.nzta.filter((e) => nahAnRoute(geo, e.lines ? e.lines.flat() : [[e.lat, e.lon]]));
+  if (!treffer.length) return;
+  const sperr = treffer.filter(zu);
+  const kopf = sperr.length ? `${sperr.length === 1 ? 'Sperrung' : sperr.length + ' Sperrungen'} auf der Strecke` : `${treffer.length} ${treffer.length === 1 ? 'Meldung' : 'Meldungen'} auf der Strecke`;
+  el.innerHTML = `<strong>${esc(kopf)}</strong><br>${treffer.slice(0, 3).map((e) => esc(`${e.ort}: ${WIRKUNG[e.wirkung] || e.wirkung}`)).join('<br>')}${treffer.length > 3 ? '<br>…' : ''}`;
+  el.hidden = false;
+  if (!show.warn) { show.warn = true; localStorage.setItem(KEY_SHOW, JSON.stringify(show)); applyShow(); }
+}
+
 function applyShow() {
   // Reihenfolge: Highlights zuerst, Dump zuletzt, damit die roten Punkte oben liegen
   hlAll.remove(); applyHlZoom();
@@ -459,8 +608,14 @@ function applyShow() {
   $('#wfz').hidden = !show.weg; if (!show.weg) $('#wf').hidden = true;
   for (const k of ['paid', 'frei', 'dump']) { if (show[k]) { layers[k].remove(); layers[k].addTo(map); } else layers[k].remove(); }
   if (show.hl) hlTop.addTo(map); else hlTop.remove();
-  document.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', !!show[b.dataset.cat]));
+  if (show.warn) { warnLayer.remove(); warnLayer.addTo(map); } else warnLayer.remove(); // Warnungen ganz oben
+  document.querySelectorAll('.chip, #btnWarn').forEach((b) => b.setAttribute('aria-pressed', !!show[b.dataset.cat]));
 }
+$('#btnWarn').addEventListener('click', () => {
+  show.warn = !show.warn; localStorage.setItem(KEY_SHOW, JSON.stringify(show)); applyShow();
+  if (show.warn) { loadWarn(); toast(warn ? `Warnungen an: ${warn.nzta.filter(zu).length} Sperrungen, ${warn.nzta.filter((e) => !zu(e)).length} weitere Straßenmeldungen, ${warn.beben.length} Erdbeben. ${standText()}.` : 'Warnungen werden geladen …'); }
+  else toast('Warnungen aus');
+});
 $('#bar').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b) return;
   show[b.dataset.cat] = !show[b.dataset.cat]; localStorage.setItem(KEY_SHOW, JSON.stringify(show)); applyShow();
@@ -549,6 +704,7 @@ function showRoute(it, geo, meters, secs, label) {
     L.polyline(line, { color: '#1E1C1A', weight: geo ? 8 : 6, opacity: 1, lineCap: 'butt', dashArray: geo ? null : '10 8' }),
     L.polyline(line, { color: '#E13A3E', weight: geo ? 5 : 3, opacity: 1, lineCap: 'butt', dashArray: geo ? null : '10 8' }),
   ]).addTo(map);
+  routeLine.geo = geo;
   map.closePopup();
   map.fitBounds(L.latLngBounds(line), { paddingTopLeft: [30, $('.kopf').offsetHeight + 20], paddingBottomRight: [30, 200], maxZoom: 15 });
   $('#rLabel').textContent = label || 'Weg zu';
@@ -558,9 +714,10 @@ function showRoute(it, geo, meters, secs, label) {
   const dest = `${it.lat},${it.lon}`;
   $('#rApple').href = `https://maps.apple.com/?daddr=${dest}&dirflg=d`;
   $('#rGoogle').href = `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+  routeWarn(geo);
   $('#route').hidden = false;
 }
-$('#rClose').addEventListener('click', () => { $('#route').hidden = true; if (routeLine) { routeLine.remove(); routeLine = null; } });
+$('#rClose').addEventListener('click', () => { $('#route').hidden = true; $('#rWarn').hidden = true; if (routeLine) { routeLine.remove(); routeLine = null; } });
 $('#btnDump').addEventListener('click', nearestDump);
 map.on('popupopen', (e) => {
   const img = e.popup.getElement().querySelector('img.foto'); // offline kein Foto: Platz freigeben
@@ -578,6 +735,18 @@ function tapTargets() {
   if (show.hl) for (const it of hl?.items || []) if (it.top || map.getZoom() >= HL_ZOOM) out.push({ it, html: () => hlPopup(it), prio: it.top ? 2 : 0 });
   return out;
 }
+function lineDist2(pt, lines) { // kleinster Abstand² in Pixeln vom Tap zu einer Linie [[lat, lon], …][]
+  let d = Infinity;
+  for (const s of lines) {
+    let p0 = map.latLngToContainerPoint(s[0]);
+    for (let i = 1; i < s.length; i++) {
+      const p1 = map.latLngToContainerPoint(s[i]), dx = p1.x - p0.x, dy = p1.y - p0.y, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((pt.x - p0.x) * dx + (pt.y - p0.y) * dy) / l2)) : 0;
+      d = Math.min(d, (p0.x + t * dx - pt.x) ** 2 + (p0.y + t * dy - pt.y) ** 2); p0 = p1;
+    }
+  }
+  return d;
+}
 function tapAt(pt) {
   let best = null, bd = 26 * 26; // Fingerbreite in Pixeln
   for (const c of tapTargets()) {
@@ -590,17 +759,16 @@ function tapAt(pt) {
     for (const it of wegVisible) {
       if (!view.intersects(it.bb)) continue;
       const q = map.latLngToContainerPoint([it.lat, it.lon]); let d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
-      if (z >= WEG_ZOOM) for (const s of it.line) {
-        let p0 = map.latLngToContainerPoint(s[0]);
-        for (let i = 1; i < s.length; i++) {
-          const p1 = map.latLngToContainerPoint(s[i]), dx = p1.x - p0.x, dy = p1.y - p0.y, l2 = dx * dx + dy * dy;
-          const t = l2 ? Math.max(0, Math.min(1, ((pt.x - p0.x) * dx + (pt.y - p0.y) * dy) / l2)) : 0;
-          d = Math.min(d, (p0.x + t * dx - pt.x) ** 2 + (p0.y + t * dy - pt.y) ** 2); p0 = p1;
-        }
-      }
+      if (z >= WEG_ZOOM) d = Math.min(d, lineDist2(pt, it.line));
       d += 40; // Linien knapp hinter Punkten
       if (d < bd) { bd = d; best = { it, html: () => wegPopup(it), weg: true, at: z >= WEG_ZOOM ? map.containerPointToLatLng(pt) : null }; }
     }
+  }
+  // Warnungen: Punkte vorrangig, Straßenabschnitte über den Abstand zur Linie
+  if (show.warn && warn) for (const c of warnTargets()) {
+    let d = c.lines ? lineDist2(pt, c.lines) : Infinity;
+    if (c.lat != null) { const q = map.latLngToContainerPoint([c.lat, c.lon]); d = Math.min(d, (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2 - 60); }
+    if (d < bd) { bd = d; best = { it: c, html: c.html, at: c.lat == null ? map.containerPointToLatLng(pt) : null }; }
   }
   if (!best) { map.closePopup(); return; }
 
@@ -623,8 +791,10 @@ function tapAt(pt) {
 /* ===== Start ===== */
 // Kopf wächst mit der Wanderfilter-Zeile: Hinweise und Popups darunter ansetzen
 new ResizeObserver(() => document.documentElement.style.setProperty('--kopf-h', $('.kopf').offsetHeight + 'px')).observe($('.kopf'));
-drawPlaces(); drawHighlights(); drawWandern();
+drawPlaces(); drawHighlights(); drawWandern(); drawWarn();
 if (show.weg) loadWandern();
+if (show.warn) loadWarn();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && show.warn) loadWarn(); });
 if (data && navigator.onLine && (!hl || Date.now() - new Date(hl.stand) > 8 * 864e5)) refreshHl();
 if (!data) { if (navigator.onLine) refresh(); else showEmpty(); }
 else if (Date.now() - new Date(data.stand) > 8 * 864e5 && navigator.onLine) refresh(); // die Action holt wöchentlich neue Daten
